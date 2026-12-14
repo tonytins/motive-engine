@@ -9,6 +9,9 @@ public struct SimulationSnapshot: Equatable, Sendable {
     /// Lots ordered by stable identifier.
     public let lots: [LotState]
 
+    /// Directed relationship values ordered by source and target Sim ID.
+    public let relationships: [SimRelationship]
+
     /// Creates a snapshot with top-level entities ordered by stable identifier.
     ///
     /// Construction is O(n log n) in the number of Sims, households, and lots.
@@ -16,6 +19,7 @@ public struct SimulationSnapshot: Equatable, Sendable {
         sims = state.sims.values.sorted { $0.id.rawValue < $1.id.rawValue }
         households = state.households.values.sorted { $0.id.rawValue < $1.id.rawValue }
         lots = state.lots.values.sorted { $0.id.rawValue < $1.id.rawValue }
+        relationships = state.relationships
     }
 }
 
@@ -38,6 +42,9 @@ public enum SimulationEvent: Equatable, Sendable {
 
     /// A Sim's current lot changed.
     case currentLotChanged(simID: SimID, from: LotID?, to: LotID?)
+
+    /// A directed relationship value changed.
+    case relationshipChanged(from: SimID, to: SimID, previous: Double?, current: Double)
 
     /// A Sim changed grid position on its current lot.
     case positionChanged(simID: SimID, from: GridPosition, to: GridPosition)

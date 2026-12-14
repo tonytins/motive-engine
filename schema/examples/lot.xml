@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
-     width="4" height="3" household="newbie">
+     version="2" width="4" height="3" household="newbie">
   <items>
     <item id="fridge" definition="base:fridge" x="0" y="0"/>
     <item id="television" definition="base:television" x="3" y="0"/>
@@ -17,5 +17,19 @@
         <motive name="fun" level="40"/>
       </motives>
     </sim>
+    <sim id="betty" name="Betty" x="2" y="2">
+      <motives>
+        <motive name="hunger" level="70"/>
+        <motive name="energy" level="55"/>
+        <motive name="hygiene" level="65"/>
+        <motive name="bladder" level="75"/>
+        <motive name="social" level="45"/>
+        <motive name="fun" level="60"/>
+      </motives>
+    </sim>
   </sims>
+  <relationships>
+    <relationship from="bob" to="betty" value="50"/>
+    <relationship from="betty" to="bob" value="50"/>
+  </relationships>
 </lot>

@@ -1,4 +1,3 @@
-
 let motiveStrengthScale = 25.0
 
 /// A behavior an item has, such as being a bed or giving off ambience.
@@ -123,6 +122,10 @@ public struct ItemInstanceID: StringIdentifier {
         guard !rawValue.isEmpty else { return nil }
         self.rawValue = rawValue
     }
+
+    init(simID: SimID) {
+        rawValue = "sim:\(simID.rawValue)"
+    }
 }
 
 /// A stable identifier for an interaction within item content.
@@ -228,11 +231,14 @@ public enum InteractionDefinitionError: Error, Equatable, Sendable {
 
 /// One item instance's interaction candidate, ready for eligibility checks.
 public struct InteractionOffer: Equatable, Sendable {
-    /// The item instance that provides this interaction.
+    /// The item instance, or stable synthetic identity of the target Sim.
     public let itemInstanceID: ItemInstanceID
 
-    /// The definition that provides this interaction.
+    /// The item definition that provides this interaction.
     public let itemDefinitionID: ItemDefinitionID
+
+    /// The Sim targeted by this offer, or `nil` for an item offer.
+    public let targetSimID: SimID?
 
     /// The offered interaction definition.
     public let interactionDefinitionID: InteractionDefinitionID
@@ -258,17 +264,68 @@ public struct InteractionOffer: Equatable, Sendable {
     fileprivate init(
         itemInstanceID: ItemInstanceID,
         itemDefinitionID: ItemDefinitionID,
-        interaction: InteractionDefinition
+        interaction: InteractionDefinition,
+        targetSimID: SimID? = nil,
+        advertisedBenefits: [MotiveBenefit]? = nil
     ) {
         self.itemInstanceID = itemInstanceID
         self.itemDefinitionID = itemDefinitionID
+        self.targetSimID = targetSimID
         interactionDefinitionID = interaction.id
         name = interaction.name
-        advertisedBenefits = interaction.advertisedBenefits
+        self.advertisedBenefits = advertisedBenefits ?? interaction.advertisedBenefits
         motiveEffects = interaction.motiveEffects
         durationSeconds = interaction.durationSeconds
         requirements = interaction.requirements
         script = interaction.script
+    }
+
+    private init(
+        itemInstanceID: ItemInstanceID,
+        itemDefinitionID: ItemDefinitionID,
+        targetSimID: SimID?,
+        interactionDefinitionID: InteractionDefinitionID,
+        name: String,
+        advertisedBenefits: [MotiveBenefit],
+        motiveEffects: [MotiveSignal],
+        durationSeconds: Double,
+        requirements: InteractionRequirements,
+        script: InteractionScript?
+    ) {
+        self.itemInstanceID = itemInstanceID
+        self.itemDefinitionID = itemDefinitionID
+        self.targetSimID = targetSimID
+        self.interactionDefinitionID = interactionDefinitionID
+        self.name = name
+        self.advertisedBenefits = advertisedBenefits
+        self.motiveEffects = motiveEffects
+        self.durationSeconds = durationSeconds
+        self.requirements = requirements
+        self.script = script
+    }
+
+    func scalingAdvertisedSocialBenefit(by relationshipScale: Double) -> Self {
+        let benefits = advertisedBenefits.map { benefit in
+            guard benefit.motiveType == .social else {
+                return benefit
+            }
+            return MotiveBenefit(
+                motiveType: benefit.motiveType,
+                expectedStrengthPerSecond: benefit.expectedStrengthPerSecond * relationshipScale
+            )
+        }
+        return Self(
+            itemInstanceID: itemInstanceID,
+            itemDefinitionID: itemDefinitionID,
+            targetSimID: targetSimID,
+            interactionDefinitionID: interactionDefinitionID,
+            name: name,
+            advertisedBenefits: benefits,
+            motiveEffects: motiveEffects,
+            durationSeconds: durationSeconds,
+            requirements: requirements,
+            script: script
+        )
     }
 }
 
@@ -380,6 +437,31 @@ public struct ItemDefinitionCatalog: Sendable {
             }
     }
 
+    /// Produces interaction candidates that target the specified Sim.
+    ///
+    /// Only definitions whose identity includes the `sim` modifier are
+    /// included. These offers identify the target but do not imply that the
+    /// actor can start them or reach the target. Supply these definitions to
+    /// a session separately from item-pack content.
+    public func simInteractionOffers(targeting targetSimID: SimID) -> [InteractionOffer] {
+        let targetInstanceID = ItemInstanceID(simID: targetSimID)
+        return definitionsByID.values
+            .filter { $0.identity.itemTypes.contains(.sim) }
+            .sorted { $0.id.rawValue < $1.id.rawValue }
+            .flatMap { definition in
+                definition.interactions
+                    .sorted { $0.id.rawValue < $1.id.rawValue }
+                    .map {
+                        InteractionOffer(
+                            itemInstanceID: targetInstanceID,
+                            itemDefinitionID: definition.id,
+                            interaction: $0,
+                            targetSimID: targetSimID
+                        )
+                    }
+            }
+    }
+
     /// All definitions sorted by ID. Accessing this property is O(n log n).
     public var definitions: [ItemDefinition] {
         definitionsByID.values.sorted { $0.id.rawValue < $1.id.rawValue }
@@ -427,7 +509,8 @@ struct Item: Broadcasting, Codable, Equatable {
                     debugDescription: "Unknown motive '\(name)'"
                 )
             }
-            return MotiveSignal(motiveType: motiveType, strengthPerSecond: rawValue / motiveStrengthScale)
+            return MotiveSignal(
+                motiveType: motiveType, strengthPerSecond: rawValue / motiveStrengthScale)
         }
     }
 
@@ -437,7 +520,8 @@ struct Item: Broadcasting, Codable, Equatable {
         if identity.itemTypes.count == 1, let onlyType = identity.itemTypes.first {
             try container.encode(onlyType, forKey: .itemType)
         } else {
-            try container.encode(identity.itemTypes.sorted { $0.rawValue < $1.rawValue }, forKey: .itemType)
+            try container.encode(
+                identity.itemTypes.sorted { $0.rawValue < $1.rawValue }, forKey: .itemType)
         }
         try container.encode(identity.isBlocking, forKey: .blocking)
         let rawMotives = signals.map {

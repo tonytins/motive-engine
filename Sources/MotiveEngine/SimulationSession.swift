@@ -7,6 +7,16 @@ public enum SimulationCommand: Equatable, Sendable {
         interactionDefinitionID: InteractionDefinitionID
     )
 
+    /// Starts an interaction with another Sim.
+    case startSimInteraction(
+        simID: SimID,
+        targetSimID: SimID,
+        interactionDefinitionID: InteractionDefinitionID
+    )
+
+    /// Sets one Sim's directed relationship value toward another.
+    case setRelationship(SimRelationship)
+
     /// Cancels the Sim's current interaction.
     case cancelInteraction(simID: SimID)
 
@@ -47,6 +57,15 @@ public enum SimulationSessionError: Error, Equatable, Sendable {
     /// A command refers to an item that is not in the session.
     case missingItem(ItemInstanceID)
 
+    /// A Sim interaction definition does not use the `sim` modifier.
+    case simInteractionDefinitionMissingModifier(ItemDefinitionID)
+
+    /// A Sim interaction definition reuses a physical item's definition ID.
+    case simInteractionDefinitionConflictsWithItem(ItemDefinitionID)
+
+    /// A synthetic target identity conflicts with a placed item instance.
+    case simTargetIdentityConflictsWithItem(SimID)
+
     /// The Sim is not currently placed on a lot.
     case simNotOnLot(SimID)
 
@@ -56,11 +75,20 @@ public enum SimulationSessionError: Error, Equatable, Sendable {
         interactionDefinitionID: InteractionDefinitionID
     )
 
+    /// The requested interaction is not offered for the target Sim.
+    case simInteractionNotFound(
+        targetSimID: SimID,
+        interactionDefinitionID: InteractionDefinitionID
+    )
+
     /// The item is not on the Sim's current lot.
     case itemOnDifferentLot(simID: SimID, itemInstanceID: ItemInstanceID)
 
     /// No path to a free approach tile exists for the requested interaction.
     case interactionUnreachable(simID: SimID, itemInstanceID: ItemInstanceID)
+
+    /// No path to a free approach tile exists for the Sim interaction.
+    case simInteractionUnreachable(actor: SimID, target: SimID)
 
     /// The interaction could not be started for the listed eligibility reasons.
     case interactionIneligible(
@@ -68,6 +96,16 @@ public enum SimulationSessionError: Error, Equatable, Sendable {
         itemInstanceID: ItemInstanceID,
         reasons: [InteractionIneligibilityReason]
     )
+
+    /// A Sim interaction could not be started for the listed eligibility reasons.
+    case simInteractionIneligible(
+        actor: SimID,
+        target: SimID,
+        reasons: [InteractionIneligibilityReason]
+    )
+
+    /// The two Sims are not on the same lot.
+    case simInteractionOnDifferentLot(actor: SimID, target: SimID)
 
     /// A cancel command refers to a Sim without an active interaction.
     case noActiveInteraction(SimID)
@@ -102,6 +140,7 @@ public struct SimulationSession: Sendable {
     private let content: ContentComposition?
     private let scriptFailurePolicy: ScriptFailurePolicy
     private let itemCatalog: ItemDefinitionCatalog
+    private let simInteractionCatalog: ItemDefinitionCatalog
     private let motiveDecayRates: MotiveDecayRates
     private let buffRules: BuffRuleSet
     private let itemLocations: [ItemInstanceID: PlacedItemLocation]
@@ -110,19 +149,31 @@ public struct SimulationSession: Sendable {
     ///
     /// Buffs are optional. The default empty rule set applies no buffs.
     /// Without content packs, failing scripts can disable interactions but
-    /// not packs.
+    /// not packs. Sim-targeted interaction definitions are supplied separately
+    /// in `simInteractionDefinitions`; they are not loaded from content packs.
     ///
     /// - Throws: `ItemDefinitionCatalogError.missingDefinition` when a placed
     ///   item uses an unknown definition, or ``SimulationSessionError`` when an
     ///   active action does not refer to an item on the Sim's current lot or
-    ///   the content health is invalid.
+    ///   the content health is invalid. The catalog also rejects duplicate
+    ///   Sim interaction definition or interaction IDs.
+    /// - Parameters:
+    ///   - state: The validated world state to simulate.
+    ///   - itemCatalog: Definitions for the lot's placed items.
+    ///   - motiveDecayRates: The per-motive rates used during each step.
+    ///   - buffRules: Optional rules for applying passive effects.
+    ///   - scriptFailurePolicy: How repeated script failures are handled.
+    ///   - contentHealth: Previously recorded script and pack health.
+    ///   - simInteractionDefinitions: Code-supplied definitions targeting
+    ///     Sims; each must use `.sim`.
     public init(
         state: SimulationState,
         itemCatalog: ItemDefinitionCatalog,
         motiveDecayRates: MotiveDecayRates,
         buffRules: BuffRuleSet = BuffRuleSet(),
         scriptFailurePolicy: ScriptFailurePolicy = ScriptFailurePolicy(),
-        contentHealth: ContentHealth = ContentHealth()
+        contentHealth: ContentHealth = ContentHealth(),
+        simInteractionDefinitions: [ItemDefinition] = []
     ) throws {
         try self.init(
             state: state,
@@ -131,23 +182,36 @@ public struct SimulationSession: Sendable {
             motiveDecayRates: motiveDecayRates,
             buffRules: buffRules,
             scriptFailurePolicy: scriptFailurePolicy,
-            contentHealth: contentHealth
+            contentHealth: contentHealth,
+            simInteractionDefinitions: simInteractionDefinitions
         )
     }
 
     /// Creates a session from composed content packs.
     ///
     /// The composition's pack ownership lets repeated script failures disable
-    /// a whole pack and the packs that depend on it.
+    /// a whole pack and the packs that depend on it. Sim-targeted interaction
+    /// definitions are supplied separately and are not loaded from the packs.
     ///
-    /// - Throws: The same errors as `init(state:itemCatalog:motiveDecayRates:buffRules:scriptFailurePolicy:contentHealth:)`.
+    /// - Throws: The same errors as
+    ///   `init(state:itemCatalog:motiveDecayRates:buffRules:scriptFailurePolicy:contentHealth:simInteractionDefinitions:)`.
+    /// - Parameters:
+    ///   - state: The validated world state to simulate.
+    ///   - content: The composed content packs for this session.
+    ///   - motiveDecayRates: The per-motive rates used during each step.
+    ///   - buffRules: Optional rules for applying passive effects.
+    ///   - scriptFailurePolicy: How repeated script failures are handled.
+    ///   - contentHealth: Previously recorded script and pack health.
+    ///   - simInteractionDefinitions: Code-supplied definitions targeting
+    ///     Sims; each must use `.sim`.
     public init(
         state: SimulationState,
         content: ContentComposition,
         motiveDecayRates: MotiveDecayRates,
         buffRules: BuffRuleSet = BuffRuleSet(),
         scriptFailurePolicy: ScriptFailurePolicy = ScriptFailurePolicy(),
-        contentHealth: ContentHealth = ContentHealth()
+        contentHealth: ContentHealth = ContentHealth(),
+        simInteractionDefinitions: [ItemDefinition] = []
     ) throws {
         try self.init(
             state: state,
@@ -156,7 +220,8 @@ public struct SimulationSession: Sendable {
             motiveDecayRates: motiveDecayRates,
             buffRules: buffRules,
             scriptFailurePolicy: scriptFailurePolicy,
-            contentHealth: contentHealth
+            contentHealth: contentHealth,
+            simInteractionDefinitions: simInteractionDefinitions
         )
     }
 
@@ -167,11 +232,24 @@ public struct SimulationSession: Sendable {
         motiveDecayRates: MotiveDecayRates,
         buffRules: BuffRuleSet,
         scriptFailurePolicy: ScriptFailurePolicy,
-        contentHealth: ContentHealth
+        contentHealth: ContentHealth,
+        simInteractionDefinitions: [ItemDefinition]
     ) throws {
         guard contentHealth.isValid else {
             throw SimulationSessionError.invalidContentHealth
         }
+        for definition in simInteractionDefinitions {
+            guard definition.identity.itemTypes.contains(.sim) else {
+                throw SimulationSessionError.simInteractionDefinitionMissingModifier(definition.id)
+            }
+            guard itemCatalog.definition(for: definition.id) == nil else {
+                throw SimulationSessionError.simInteractionDefinitionConflictsWithItem(
+                    definition.id)
+            }
+        }
+        let simInteractionCatalog = try ItemDefinitionCatalog(
+            definitions: simInteractionDefinitions
+        )
         var itemLocations: [ItemInstanceID: PlacedItemLocation] = [:]
         for lot in state.lots.values.sorted(by: {
             $0.id.rawValue < $1.id.rawValue
@@ -193,16 +271,25 @@ public struct SimulationSession: Sendable {
         for simID in state.sims.keys.sorted(by: {
             $0.rawValue < $1.rawValue
         }) {
+            guard itemLocations[ItemInstanceID(simID: simID)] == nil else {
+                throw SimulationSessionError.simTargetIdentityConflictsWithItem(simID)
+            }
+        }
+
+        for simID in state.sims.keys.sorted(by: {
+            $0.rawValue < $1.rawValue
+        }) {
             guard let sim = state.sims[simID] else {
                 continue
             }
             if let lotID = sim.currentLotID,
-               let position = sim.position,
-               let lot = state.lots[lotID],
-               let item = lot.placedItems.first(where: { item in
-                   item.position == position
-                       && itemCatalog.definition(for: item.definitionID)?.identity.isBlocking == true
-               })
+                let position = sim.position,
+                let lot = state.lots[lotID],
+                let item = lot.placedItems.first(where: { item in
+                    item.position == position
+                        && itemCatalog.definition(for: item.definitionID)?.identity.isBlocking
+                            == true
+                })
             {
                 throw SimulationSessionError.simOverlapsBlockingItem(
                     simID: sim.id,
@@ -216,6 +303,30 @@ public struct SimulationSession: Sendable {
             guard action.status == .running else {
                 throw SimulationSessionError.terminalActiveAction(sim.id)
             }
+            if let targetSimID = action.offer.targetSimID {
+                guard let target = state.sims[targetSimID] else {
+                    throw SimulationSessionError.missingSim(targetSimID)
+                }
+                guard sim.currentLotID == target.currentLotID,
+                    sim.currentLotID != nil
+                else {
+                    throw SimulationSessionError.simInteractionOnDifferentLot(
+                        actor: sim.id,
+                        target: targetSimID
+                    )
+                }
+                guard
+                    simInteractionCatalog
+                        .simInteractionOffers(targeting: targetSimID)
+                        .contains(action.offer)
+                else {
+                    throw SimulationSessionError.activeActionOfferMissing(
+                        simID: sim.id,
+                        itemInstanceID: action.offer.itemInstanceID
+                    )
+                }
+                continue
+            }
             guard let location = itemLocations[action.offer.itemInstanceID] else {
                 throw SimulationSessionError.activeActionItemMissing(
                     simID: sim.id,
@@ -228,7 +339,8 @@ public struct SimulationSession: Sendable {
                     itemInstanceID: action.offer.itemInstanceID
                 )
             }
-            guard try itemCatalog.interactionOffers(for: location.item).contains(action.offer) else {
+            guard try itemCatalog.interactionOffers(for: location.item).contains(action.offer)
+            else {
                 throw SimulationSessionError.activeActionOfferMissing(
                     simID: sim.id,
                     itemInstanceID: action.offer.itemInstanceID
@@ -241,6 +353,7 @@ public struct SimulationSession: Sendable {
         self.content = content
         self.scriptFailurePolicy = scriptFailurePolicy
         self.itemCatalog = itemCatalog
+        self.simInteractionCatalog = simInteractionCatalog
         self.motiveDecayRates = motiveDecayRates
         self.buffRules = buffRules
         self.itemLocations = itemLocations
@@ -269,6 +382,7 @@ public struct SimulationSession: Sendable {
         }
 
         var sims = state.sims
+        var relationships = state.relationships
         var health = contentHealth
         var events: [SimulationEvent] = []
         var suppressingAutonomy: Set<SimID> = []
@@ -277,6 +391,7 @@ public struct SimulationSession: Sendable {
             try apply(
                 command,
                 to: &sims,
+                relationships: &relationships,
                 health: &health,
                 suppressingAutonomy: &suppressingAutonomy,
                 recording: &events
@@ -306,6 +421,7 @@ public struct SimulationSession: Sendable {
         try applyBuffs(to: &sims, bySeconds: elapsedSeconds, recording: &events)
         try selectAutonomousInteractions(
             for: &sims,
+            relationships: relationships,
             health: &health,
             suppressing: suppressingAutonomy,
             recording: &events
@@ -314,13 +430,15 @@ public struct SimulationSession: Sendable {
         try advanceActions(
             in: &sims,
             bySeconds: elapsedSeconds,
+            relationships: relationships,
             recording: &events
         )
 
         let nextState = try SimulationState(
             sims: Array(sims.values),
             households: Array(state.households.values),
-            lots: Array(state.lots.values)
+            lots: Array(state.lots.values),
+            relationships: relationships
         )
         state = nextState
         contentHealth = health
@@ -333,12 +451,13 @@ public struct SimulationSession: Sendable {
     private func apply(
         _ command: SimulationCommand,
         to sims: inout [SimID: SimStateData],
+        relationships: inout [SimRelationship],
         health: inout ContentHealth,
         suppressingAutonomy: inout Set<SimID>,
         recording events: inout [SimulationEvent]
     ) throws {
         switch command {
-        case let .startInteraction(simID, itemInstanceID, interactionID):
+        case .startInteraction(let simID, let itemInstanceID, let interactionID):
             guard let sim = sims[simID] else {
                 throw SimulationSessionError.missingSim(simID)
             }
@@ -359,9 +478,11 @@ public struct SimulationSession: Sendable {
             }
 
             let offers = try itemCatalog.interactionOffers(for: location.item)
-            guard let offer = offers.first(where: {
-                $0.interactionDefinitionID == interactionID
-            }) else {
+            guard
+                let offer = offers.first(where: {
+                    $0.interactionDefinitionID == interactionID
+                })
+            else {
                 throw SimulationSessionError.interactionNotFound(
                     itemInstanceID: itemInstanceID,
                     interactionDefinitionID: interactionID
@@ -377,6 +498,7 @@ public struct SimulationSession: Sendable {
                 for: offer,
                 sim: sim,
                 sims: sims,
+                reservedParticipantIDs: reservedParticipantIDs(in: sims),
                 location: location
             )
             guard interactionEligibility.isEligible else {
@@ -407,7 +529,109 @@ public struct SimulationSession: Sendable {
                 suppressingAutonomy.insert(simID)
             }
 
-        case let .cancelInteraction(simID):
+        case .startSimInteraction(let simID, let targetSimID, let interactionID):
+            guard let sim = sims[simID] else {
+                throw SimulationSessionError.missingSim(simID)
+            }
+            guard let targetSim = sims[targetSimID] else {
+                throw SimulationSessionError.missingSim(targetSimID)
+            }
+            let reservedParticipants = reservedParticipantIDs(in: sims)
+            guard sim.activeAction == nil, !reservedParticipants.contains(simID) else {
+                throw SimulationSessionError.simAlreadyInteracting(simID)
+            }
+            guard let currentLotID = sim.currentLotID else {
+                throw SimulationSessionError.simNotOnLot(simID)
+            }
+            guard currentLotID == targetSim.currentLotID else {
+                throw SimulationSessionError.simInteractionOnDifferentLot(
+                    actor: simID,
+                    target: targetSimID
+                )
+            }
+
+            let offers = simInteractionCatalog.simInteractionOffers(targeting: targetSimID)
+            guard
+                let offer = offers.first(where: {
+                    $0.interactionDefinitionID == interactionID
+                })
+            else {
+                throw SimulationSessionError.simInteractionNotFound(
+                    targetSimID: targetSimID,
+                    interactionDefinitionID: interactionID
+                )
+            }
+            let interaction = InteractionReference(offer)
+            if let packID = disabledPack(of: offer, in: health) {
+                throw SimulationSessionError.packDisabled(packID)
+            }
+            guard !health.isInteractionDisabled(interaction) else {
+                throw SimulationSessionError.interactionDisabled(interaction)
+            }
+
+            let interactionEligibility = try eligibility(
+                for: offer,
+                sim: sim,
+                sims: sims,
+                reservedParticipantIDs: reservedParticipants,
+                location: nil
+            )
+            guard interactionEligibility.isEligible else {
+                throw SimulationSessionError.simInteractionIneligible(
+                    actor: simID,
+                    target: targetSimID,
+                    reasons: interactionEligibility.reasons
+                )
+            }
+            guard canReachItem(for: sim, offer: offer, simID: simID, sims: sims) else {
+                throw SimulationSessionError.simInteractionUnreachable(
+                    actor: simID,
+                    target: targetSimID
+                )
+            }
+
+            let action = try startAction(
+                offer,
+                initiatedBy: .playerCommand,
+                for: sim,
+                targetSim: targetSim,
+                health: &health,
+                recording: &events
+            )
+            suppressingAutonomy.insert(simID)
+            suppressingAutonomy.insert(targetSimID)
+            if action.status == .running {
+                sims[simID] = replacingAction(sim, with: action)
+            }
+
+        case .setRelationship(let relationship):
+            guard sims[relationship.fromSimID] != nil else {
+                throw SimulationSessionError.missingSim(relationship.fromSimID)
+            }
+            guard sims[relationship.toSimID] != nil else {
+                throw SimulationSessionError.missingSim(relationship.toSimID)
+            }
+            let index = relationships.firstIndex {
+                $0.fromSimID == relationship.fromSimID
+                    && $0.toSimID == relationship.toSimID
+            }
+            let previous = index.map { relationships[$0].value }
+            if previous != relationship.value {
+                if let index {
+                    relationships[index] = relationship
+                } else {
+                    relationships.append(relationship)
+                }
+                events.append(
+                    .relationshipChanged(
+                        from: relationship.fromSimID,
+                        to: relationship.toSimID,
+                        previous: previous,
+                        current: relationship.value
+                    ))
+            }
+
+        case .cancelInteraction(let simID):
             guard let sim = sims[simID] else {
                 throw SimulationSessionError.missingSim(simID)
             }
@@ -422,7 +646,7 @@ public struct SimulationSession: Sendable {
             suppressingAutonomy.insert(simID)
             events.append(.actionChanged(simID: simID, action: interrupted))
 
-        case let .applyBuff(simID, buff):
+        case .applyBuff(let simID, let buff):
             guard let sim = sims[simID] else {
                 throw SimulationSessionError.missingSim(simID)
             }
@@ -430,13 +654,14 @@ public struct SimulationSession: Sendable {
             sims[simID] = replacing(sim, timedBuffs: timedBuffs)
             events.append(.timedBuffApplied(simID: simID, buff: buff))
 
-        case let .enableInteraction(interaction):
+        case .enableInteraction(let interaction):
             health.clearHistory(of: interaction)
             events.append(.interactionEnabled(interaction))
 
-        case let .enablePack(packID):
+        case .enablePack(let packID):
             for enabledPackID in health.enablePack(packID) {
-                for interaction in Set(health.allTrackedInteractions) where owner(of: interaction) == enabledPackID {
+                for interaction in Set(health.allTrackedInteractions)
+                where owner(of: interaction) == enabledPackID {
                     health.clearHistory(of: interaction)
                 }
                 health.brokenInteractionsByPack[enabledPackID] = nil
@@ -452,7 +677,7 @@ public struct SimulationSession: Sendable {
     ) throws {
         for simID in sortedSimIDs(in: sims) {
             guard let sim = sims[simID],
-                  !buffRules.isEmpty || !sim.timedBuffs.isEmpty
+                !buffRules.isEmpty || !sim.timedBuffs.isEmpty
             else {
                 continue
             }
@@ -470,7 +695,8 @@ public struct SimulationSession: Sendable {
                 continue
             }
             events.append(.buffsApplied(simID: simID, effects: evaluation.effects))
-            sims[simID] = replacing(sim, motives: evaluation.motives, timedBuffs: evaluation.timedBuffs)
+            sims[simID] = replacing(
+                sim, motives: evaluation.motives, timedBuffs: evaluation.timedBuffs)
             if evaluation.motives != sim.motives {
                 events.append(.motivesChanged(simID: simID, motives: evaluation.motives))
             }
@@ -482,21 +708,24 @@ public struct SimulationSession: Sendable {
 
     private func selectAutonomousInteractions(
         for sims: inout [SimID: SimStateData],
+        relationships: [SimRelationship],
         health: inout ContentHealth,
         suppressing suppressedSimIDs: Set<SimID>,
         recording events: inout [SimulationEvent]
     ) throws {
+        var reservedParticipants = reservedParticipantIDs(in: sims)
         for simID in sortedSimIDs(in: sims) {
             guard let sim = sims[simID],
-                  sim.activeAction == nil,
-                  !suppressedSimIDs.contains(simID),
-                  let lotID = sim.currentLotID,
-                  let lot = state.lots[lotID]
+                sim.activeAction == nil,
+                !reservedParticipants.contains(simID),
+                !suppressedSimIDs.contains(simID),
+                let lotID = sim.currentLotID,
+                let lot = state.lots[lotID]
             else {
                 continue
             }
 
-            var eligibleOffers: [InteractionOffer] = []
+            var eligibleOffers: [(scoringOffer: InteractionOffer, offer: InteractionOffer)] = []
             for item in lot.placedItems.sorted(by: {
                 $0.id.rawValue < $1.id.rawValue
             }) {
@@ -506,39 +735,98 @@ public struct SimulationSession: Sendable {
                 for offer in try itemCatalog.interactionOffers(for: item) {
                     let interaction = InteractionReference(offer)
                     guard disabledPack(of: offer, in: health) == nil,
-                          !health.isInteractionDisabled(interaction),
-                          !health.isCoolingDown(interaction),
-                          try eligibility(for: offer, sim: sim, sims: sims, location: location)
-                            .isEligible,
-                          canReachItem(for: sim, offer: offer, simID: simID, sims: sims)
+                        !health.isInteractionDisabled(interaction),
+                        !health.isCoolingDown(interaction),
+                        try eligibility(
+                            for: offer,
+                            sim: sim,
+                            sims: sims,
+                            reservedParticipantIDs: reservedParticipants,
+                            location: location
+                        )
+                        .isEligible,
+                        canReachItem(for: sim, offer: offer, simID: simID, sims: sims)
                     else {
                         continue
                     }
-                    eligibleOffers.append(offer)
+                    eligibleOffers.append((scoringOffer: offer, offer: offer))
+                }
+            }
+
+            for targetSimID in sortedSimIDs(in: sims) where targetSimID != simID {
+                guard let target = sims[targetSimID],
+                    target.currentLotID == lotID
+                else {
+                    continue
+                }
+                for offer in simInteractionCatalog.simInteractionOffers(targeting: targetSimID) {
+                    let interaction = InteractionReference(offer)
+                    guard disabledPack(of: offer, in: health) == nil,
+                        !health.isInteractionDisabled(interaction),
+                        !health.isCoolingDown(interaction),
+                        try eligibility(
+                            for: offer,
+                            sim: sim,
+                            sims: sims,
+                            reservedParticipantIDs: reservedParticipants,
+                            location: nil
+                        )
+                        .isEligible,
+                        canReachItem(for: sim, offer: offer, simID: simID, sims: sims)
+                    else {
+                        continue
+                    }
+                    let relationship = relationshipValue(
+                        from: simID,
+                        to: targetSimID,
+                        in: relationships
+                    )
+                    eligibleOffers.append(
+                        (
+                            scoringOffer: offer.scalingAdvertisedSocialBenefit(
+                                by: relationship / 100
+                            ),
+                            offer: offer
+                        ))
                 }
             }
 
             // A useful offer whose script fails is reported, then the next
             // useful offer is tried, so one faulty script cannot idle a Sim.
-            let ranking = try AutonomyScoringSystem.rank(eligibleOffers, for: sim.motives)
+            let ranking = try AutonomyScoringSystem.rank(
+                eligibleOffers.map(\.scoringOffer),
+                for: sim.motives
+            )
             for scored in ranking.rankedOffers where scored.score > 0 {
                 let interaction = InteractionReference(scored.offer)
+                guard
+                    let offer = eligibleOffers.first(where: {
+                        $0.scoringOffer == scored.offer
+                    })?.offer
+                else {
+                    continue
+                }
                 // An earlier failure in this loop may have disabled this offer.
-                guard disabledPack(of: scored.offer, in: health) == nil,
-                      !health.isInteractionDisabled(interaction),
-                      !health.isCoolingDown(interaction)
+                guard disabledPack(of: offer, in: health) == nil,
+                    !health.isInteractionDisabled(interaction),
+                    !health.isCoolingDown(interaction)
                 else {
                     continue
                 }
                 let action = try startAction(
-                    scored.offer,
+                    offer,
                     initiatedBy: .autonomy,
                     for: sim,
+                    targetSim: offer.targetSimID.flatMap { sims[$0] },
                     health: &health,
                     recording: &events
                 )
                 if action.status == .running {
                     sims[simID] = replacingAction(sim, with: action)
+                    reservedParticipants.insert(simID)
+                    if let targetSimID = offer.targetSimID {
+                        reservedParticipants.insert(targetSimID)
+                    }
                     break
                 }
             }
@@ -555,6 +843,7 @@ public struct SimulationSession: Sendable {
         _ offer: InteractionOffer,
         initiatedBy initiator: InteractionActionInitiator,
         for sim: SimStateData,
+        targetSim: SimStateData? = nil,
         health: inout ContentHealth,
         recording events: inout [SimulationEvent]
     ) throws -> InteractionActionState {
@@ -569,7 +858,7 @@ public struct SimulationSession: Sendable {
         do {
             let result = try InteractionScriptSystem.evaluate(
                 script,
-                input: InteractionScriptInput(sim: sim, offer: offer)
+                input: InteractionScriptInput(sim: sim, offer: offer, targetSim: targetSim)
             )
             health.failureCounts[interaction] = nil
             let action = InteractionActionSystem.start(
@@ -590,7 +879,9 @@ public struct SimulationSession: Sendable {
             because: .scriptFailed(failure)
         )
         events.append(.actionChanged(simID: sim.id, action: action))
-        recordFailure(of: interaction, writtenEffects: offer.motiveEffects, health: &health, recording: &events)
+        recordFailure(
+            of: interaction, writtenEffects: offer.motiveEffects, health: &health,
+            recording: &events)
         return action
     }
 
@@ -605,11 +896,12 @@ public struct SimulationSession: Sendable {
         guard failures >= scriptFailurePolicy.failuresBeforeDisabling else {
             health.failureCounts[interaction] = failures
             health.cooldowns[interaction] = scriptFailurePolicy.cooldownSeconds
-            events.append(.interactionCoolingDown(
-                interaction,
-                failureCount: failures,
-                seconds: scriptFailurePolicy.cooldownSeconds
-            ))
+            events.append(
+                .interactionCoolingDown(
+                    interaction,
+                    failureCount: failures,
+                    seconds: scriptFailurePolicy.cooldownSeconds
+                ))
             return
         }
 
@@ -631,7 +923,7 @@ public struct SimulationSession: Sendable {
         }
         let broken = health.brokenInteractionsByPack[packID, default: []]
         guard broken.count >= scriptFailurePolicy.disabledInteractionsBeforeDisablingPack,
-              !health.isPackDisabled(packID)
+            !health.isPackDisabled(packID)
         else {
             return
         }
@@ -652,9 +944,9 @@ public struct SimulationSession: Sendable {
     ) throws {
         for simID in sortedSimIDs(in: sims) {
             guard let sim = sims[simID],
-                  let action = sim.activeAction,
-                  action.status == .running,
-                  disabledPack(of: action.offer, in: health) != nil
+                let action = sim.activeAction,
+                action.status == .running,
+                disabledPack(of: action.offer, in: health) != nil
                     || health.isInteractionDisabled(InteractionReference(action.offer))
             else {
                 continue
@@ -671,8 +963,11 @@ public struct SimulationSession: Sendable {
     }
 
     /// The offer's pack, if that pack is disabled.
-    private func disabledPack(of offer: InteractionOffer, in health: ContentHealth) -> ContentPackID? {
-        guard let packID = content?.owner(of: offer.itemDefinitionID), health.isPackDisabled(packID) else {
+    private func disabledPack(of offer: InteractionOffer, in health: ContentHealth)
+        -> ContentPackID?
+    {
+        guard let packID = content?.owner(of: offer.itemDefinitionID), health.isPackDisabled(packID)
+        else {
             return nil
         }
         return packID
@@ -684,8 +979,8 @@ public struct SimulationSession: Sendable {
     ) throws {
         for simID in sortedSimIDs(in: sims) {
             guard let sim = sims[simID],
-                  let action = sim.activeAction,
-                  action.status == .running
+                let action = sim.activeAction,
+                action.status == .running
             else {
                 continue
             }
@@ -693,9 +988,9 @@ public struct SimulationSession: Sendable {
             switch routeStep(for: sim, offer: action.offer, simID: simID, sims: sims) {
             case .arrived:
                 continue
-            case let .move(to: position):
+            case .move(to: let position):
                 guard let previousPosition = sim.position,
-                      previousPosition != position
+                    previousPosition != position
                 else {
                     continue
                 }
@@ -704,13 +999,15 @@ public struct SimulationSession: Sendable {
                     .positionChanged(simID: simID, from: previousPosition, to: position)
                 )
             case .unreachable:
-                guard routeStep(
-                    for: sim,
-                    offer: action.offer,
-                    simID: simID,
-                    sims: sims,
-                    ignoringOccupants: true
-                ) == .unreachable else {
+                guard
+                    routeStep(
+                        for: sim,
+                        offer: action.offer,
+                        simID: simID,
+                        sims: sims,
+                        ignoringOccupants: true
+                    ) == .unreachable
+                else {
                     continue
                 }
                 let failed = try InteractionActionSystem.fail(
@@ -726,21 +1023,31 @@ public struct SimulationSession: Sendable {
     private func advanceActions(
         in sims: inout [SimID: SimStateData],
         bySeconds elapsedSeconds: Double,
+        relationships: [SimRelationship],
         recording events: inout [SimulationEvent]
     ) throws {
         for simID in sortedSimIDs(in: sims) {
             guard let sim = sims[simID],
-                  let action = sim.activeAction,
-                  action.status == .running,
-                  routeStep(for: sim, offer: action.offer, simID: simID, sims: sims) == .arrived
+                let action = sim.activeAction,
+                action.status == .running,
+                routeStep(for: sim, offer: action.offer, simID: simID, sims: sims) == .arrived
             else {
                 continue
             }
 
+            let actorEffects = scaledSocialEffects(
+                action.motiveEffects,
+                relationship: relationshipValue(
+                    from: simID,
+                    to: action.offer.targetSimID,
+                    in: relationships
+                )
+            )
             let update = try InteractionActionSystem.advance(
                 action,
                 motives: sim.motives,
-                bySeconds: elapsedSeconds
+                bySeconds: elapsedSeconds,
+                motiveEffects: actorEffects
             )
             let activeAction = update.action.status == .running ? update.action : nil
             sims[simID] = replacingAction(
@@ -750,29 +1057,113 @@ public struct SimulationSession: Sendable {
             if update.motives != sim.motives {
                 events.append(.motivesChanged(simID: simID, motives: update.motives))
             }
+            if let targetSimID = action.offer.targetSimID {
+                guard let targetSim = sims[targetSimID] else {
+                    throw SimulationStateError.missingRelationshipSim(targetSimID)
+                }
+                let activeSeconds = update.action.elapsedSeconds - action.elapsedSeconds
+                let targetEffects = scaledSocialEffects(
+                    action.motiveEffects,
+                    relationship: relationshipValue(
+                        from: targetSimID,
+                        to: simID,
+                        in: relationships
+                    )
+                )
+                let targetMotives = try MotiveSystem.fulfill(
+                    targetSim.motives,
+                    with: targetEffects,
+                    overSeconds: activeSeconds
+                )
+                if targetMotives != targetSim.motives {
+                    sims[targetSimID] = replacing(targetSim, motives: targetMotives)
+                    events.append(.motivesChanged(simID: targetSimID, motives: targetMotives))
+                }
+            }
             if update.action != action {
                 events.append(.actionChanged(simID: simID, action: update.action))
             }
         }
     }
 
+    private func relationshipValue(
+        from source: SimID,
+        to target: SimID?,
+        in relationships: [SimRelationship]
+    ) -> Double {
+        guard let target else { return 100 }
+        return relationships.first {
+            $0.fromSimID == source && $0.toSimID == target
+        }?.value ?? 50
+    }
+
+    private func scaledSocialEffects(
+        _ effects: [MotiveSignal],
+        relationship: Double
+    ) -> [MotiveSignal] {
+        let scale = relationship / 100
+        return effects.map { effect in
+            guard effect.motiveType == .social else {
+                return effect
+            }
+            return MotiveSignal(
+                motiveType: effect.motiveType,
+                strengthPerSecond: effect.strengthPerSecond * scale
+            )
+        }
+    }
+
+    private func reservedParticipantIDs(in sims: [SimID: SimStateData]) -> Set<SimID> {
+        var reserved: Set<SimID> = []
+        for sim in sims.values {
+            guard let action = sim.activeAction,
+                action.status == .running
+            else {
+                continue
+            }
+            reserved.insert(sim.id)
+            if let targetSimID = action.offer.targetSimID {
+                reserved.insert(targetSimID)
+            }
+        }
+        return reserved
+    }
+
     private func eligibility(
         for offer: InteractionOffer,
         sim: SimStateData,
         sims: [SimID: SimStateData],
-        location: PlacedItemLocation
+        reservedParticipantIDs: Set<SimID>,
+        location: PlacedItemLocation?
     ) throws -> InteractionEligibility {
         let actor = InteractionActorSnapshot(
             posture: sim.posture,
-            isAvailable: sim.activeAction == nil
+            isAvailable: sim.activeAction == nil && !reservedParticipantIDs.contains(sim.id),
+            simID: sim.id
         )
-        let item = try InteractionItemSnapshot(
-            itemInstanceID: location.item.id,
-            isAvailable: true,
-            capacity: location.definition.interactionCapacity,
-            occupancy: occupancy(of: location.item.id, in: sims)
+        let item = try location.map { location in
+            try InteractionItemSnapshot(
+                itemInstanceID: location.item.id,
+                isAvailable: true,
+                capacity: location.definition.interactionCapacity,
+                occupancy: occupancy(of: location.item.id, in: sims)
+            )
+        }
+        let targetSim = offer.targetSimID.flatMap { targetSimID in
+            sims[targetSimID].map { target in
+                InteractionSimSnapshot(
+                    simID: target.id,
+                    isAvailable: target.activeAction == nil
+                        && !reservedParticipantIDs.contains(target.id)
+                )
+            }
+        }
+        return InteractionEligibilitySystem.evaluate(
+            offer,
+            actor: actor,
+            item: item,
+            targetSim: targetSim
         )
-        return InteractionEligibilitySystem.evaluate(offer, actor: actor, item: item)
     }
 
     private func routeStep(
@@ -782,32 +1173,54 @@ public struct SimulationSession: Sendable {
         sims: [SimID: SimStateData],
         ignoringOccupants: Bool = false
     ) -> InteractionRouteStep {
-        guard let location = itemLocations[offer.itemInstanceID],
-              sim.currentLotID == location.lotID,
-              let position = sim.position,
-              let lot = state.lots[location.lotID]
+        let approachTarget: GridPosition
+        let lotID: LotID
+        if let targetSimID = offer.targetSimID {
+            guard let target = sims[targetSimID],
+                let targetLotID = target.currentLotID,
+                sim.currentLotID == targetLotID,
+                let targetPosition = target.position
+            else {
+                return .unreachable
+            }
+            approachTarget = targetPosition
+            lotID = targetLotID
+        } else {
+            guard let location = itemLocations[offer.itemInstanceID],
+                sim.currentLotID == location.lotID
+            else {
+                return .unreachable
+            }
+            approachTarget = location.item.position
+            lotID = location.lotID
+        }
+        guard let position = sim.position,
+            let lot = state.lots[lotID]
         else {
             return .unreachable
         }
 
-        let blocked = Set(lot.placedItems.compactMap { item -> GridPosition? in
-            guard itemCatalog.definition(for: item.definitionID)?.identity.isBlocking == true else {
-                return nil
-            }
-            return item.position
-        })
-        let occupied = Set(sims.values.compactMap { otherSim -> GridPosition? in
-            guard otherSim.id != simID,
-                  otherSim.currentLotID == location.lotID,
-                  !ignoringOccupants
-            else {
-                return nil
-            }
-            return otherSim.position
-        })
+        let blocked = Set(
+            lot.placedItems.compactMap { item -> GridPosition? in
+                guard itemCatalog.definition(for: item.definitionID)?.identity.isBlocking == true
+                else {
+                    return nil
+                }
+                return item.position
+            })
+        let occupied = Set(
+            sims.values.compactMap { otherSim -> GridPosition? in
+                guard otherSim.id != simID,
+                    otherSim.currentLotID == lotID,
+                    !ignoringOccupants
+                else {
+                    return nil
+                }
+                return otherSim.position
+            })
         return InteractionRoutingSystem.nextStep(
             from: position,
-            towardItemAt: location.item.position,
+            towardItemAt: approachTarget,
             blocked: blocked,
             occupied: occupied,
             bounds: lot.bounds
@@ -830,11 +1243,12 @@ public struct SimulationSession: Sendable {
             ) != .unreachable
     }
 
-    private func occupancy(of itemInstanceID: ItemInstanceID, in sims: [SimID: SimStateData]) -> Int {
+    private func occupancy(of itemInstanceID: ItemInstanceID, in sims: [SimID: SimStateData]) -> Int
+    {
         sims.values.reduce(into: 0) { count, sim in
             guard let action = sim.activeAction,
-                  action.status == .running,
-                  action.offer.itemInstanceID == itemInstanceID
+                action.status == .running,
+                action.offer.itemInstanceID == itemInstanceID
             else {
                 return
             }

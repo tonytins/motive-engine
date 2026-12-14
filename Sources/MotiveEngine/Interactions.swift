@@ -1,5 +1,8 @@
 /// The actor data used to evaluate whether an interaction can start.
 public struct InteractionActorSnapshot: Equatable, Sendable {
+    /// The actor's identity, when known.
+    public let simID: SimID?
+
     /// The actor's current posture.
     public let posture: SimPosture
 
@@ -7,8 +10,24 @@ public struct InteractionActorSnapshot: Equatable, Sendable {
     public let isAvailable: Bool
 
     /// Creates an actor snapshot for interaction eligibility.
-    public init(posture: SimPosture, isAvailable: Bool) {
+    public init(posture: SimPosture, isAvailable: Bool, simID: SimID? = nil) {
+        self.simID = simID
         self.posture = posture
+        self.isAvailable = isAvailable
+    }
+}
+
+/// The target Sim data used to evaluate a Sim interaction.
+public struct InteractionSimSnapshot: Equatable, Sendable {
+    /// The target Sim's identity.
+    public let simID: SimID
+
+    /// Whether the target can currently participate in an interaction.
+    public let isAvailable: Bool
+
+    /// Creates a Sim target snapshot.
+    public init(simID: SimID, isAvailable: Bool) {
+        self.simID = simID
         self.isAvailable = isAvailable
     }
 }
@@ -85,6 +104,18 @@ public enum InteractionIneligibilityReason: Equatable, Sendable {
 
     /// All interaction slots are occupied.
     case itemAtCapacity(capacity: Int, occupancy: Int)
+
+    /// A target Sim snapshot was not supplied.
+    case missingSimTargetSnapshot
+
+    /// The supplied target Sim does not match the offer.
+    case simTargetSnapshotMismatch(expected: SimID, actual: SimID)
+
+    /// The target Sim is unavailable.
+    case simTargetUnavailable
+
+    /// An interaction cannot target its actor.
+    case simTargetIsActor
 }
 
 /// The result of evaluating an interaction offer against current snapshots.
@@ -108,7 +139,8 @@ public enum InteractionEligibilitySystem {
     public static func evaluate(
         _ offer: InteractionOffer,
         actor: InteractionActorSnapshot?,
-        item: InteractionItemSnapshot?
+        item: InteractionItemSnapshot?,
+        targetSim: InteractionSimSnapshot? = nil
     ) -> InteractionEligibility {
         var reasons: [InteractionIneligibilityReason] = []
 
@@ -117,7 +149,7 @@ public enum InteractionEligibilitySystem {
                 reasons.append(.actorUnavailable)
             }
             if let requiredPosture = offer.requirements.requiredPosture,
-               actor.posture != requiredPosture
+                actor.posture != requiredPosture
             {
                 reasons.append(
                     .postureMismatch(required: requiredPosture, actual: actor.posture),
@@ -127,24 +159,44 @@ public enum InteractionEligibilitySystem {
             reasons.append(.missingActorSnapshot)
         }
 
-        if let item, item.itemInstanceID == offer.itemInstanceID {
-            if !item.isAvailable {
-                reasons.append(.itemUnavailable)
+        if let targetSimID = offer.targetSimID {
+            if actor?.simID == targetSimID {
+                reasons.append(.simTargetIsActor)
             }
-            if item.occupancy >= item.capacity {
+            if let targetSim, targetSim.simID == targetSimID {
+                if !targetSim.isAvailable {
+                    reasons.append(.simTargetUnavailable)
+                }
+            } else if let targetSim {
                 reasons.append(
-                    .itemAtCapacity(capacity: item.capacity, occupancy: item.occupancy),
+                    .simTargetSnapshotMismatch(
+                        expected: targetSimID,
+                        actual: targetSim.simID
+                    )
                 )
+            } else {
+                reasons.append(.missingSimTargetSnapshot)
             }
-        } else if let item {
-            reasons.append(
-                .itemSnapshotMismatch(
-                    expected: offer.itemInstanceID,
-                    actual: item.itemInstanceID,
-                ),
-            )
         } else {
-            reasons.append(.missingItemSnapshot)
+            if let item, item.itemInstanceID == offer.itemInstanceID {
+                if !item.isAvailable {
+                    reasons.append(.itemUnavailable)
+                }
+                if item.occupancy >= item.capacity {
+                    reasons.append(
+                        .itemAtCapacity(capacity: item.capacity, occupancy: item.occupancy),
+                    )
+                }
+            } else if let item {
+                reasons.append(
+                    .itemSnapshotMismatch(
+                        expected: offer.itemInstanceID,
+                        actual: item.itemInstanceID,
+                    ),
+                )
+            } else {
+                reasons.append(.missingItemSnapshot)
+            }
         }
 
         return InteractionEligibility(reasons: reasons)

@@ -92,6 +92,10 @@ The modifiers are `appliance`, `bed`, `shower`, `toilet`, `recreation`,
 `chair`, `skill`, `ambient`, and `sim`. Items block movement by default if
 any modifier except `ambient` or `sim` is present.
 
+Sim-targeted interaction definitions are supplied to `SimulationSession` by
+the game using the `sim` modifier. Item packs do not currently author
+Sim-targeted interactions.
+
 ### Interaction fields
 
 | Field | Required | Meaning |
@@ -219,7 +223,7 @@ motives:
 ```xml
 <lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
-     width="8" height="6" household="newbie">
+     version="2" width="8" height="6" household="newbie">
   <items>
     <item id="fridge" definition="base:fridge" x="0" y="0"/>
     <item id="radio" definition="kitchen-plus:radio" x="3" y="1"/>
@@ -235,12 +239,34 @@ motives:
         <motive name="fun" level="40"/>
       </motives>
     </sim>
+    <sim id="betty" name="Betty" x="1" y="3">
+      <motives>
+        <motive name="hunger" level="70"/>
+        <motive name="energy" level="55"/>
+        <motive name="hygiene" level="65"/>
+        <motive name="bladder" level="75"/>
+        <motive name="social" level="45"/>
+        <motive name="fun" level="60"/>
+      </motives>
+    </sim>
   </sims>
+  <relationships>
+    <relationship from="bob" to="betty" value="65"/>
+    <relationship from="betty" to="bob" value="55"/>
+  </relationships>
 </lot>
 ```
 
 An optional `household` assigns every Sim in the layout to that household.
-The optional `relationship` attribute on a Sim is reserved and ignored.
+Layouts without a `version` attribute are version 1. Version 2 adds the
+optional `relationships` section, which stores directed pairs with values from
+0 to 100. `from` is the Sim whose score this is; `to` is the other Sim.
+Direction matters, and an omitted pair is treated as neutral (50) for social
+interactions. Every endpoint must name a Sim in the layout, and each directed
+pair may appear once. Older readers reject version 2 rather than silently
+ignoring relationships. The older per-Sim `relationship` attribute is retained
+for compatibility but remains ignored; it has no target and is not converted
+into a pair.
 If a layout places an item from a pack that isn't loaded, the game decides
 whether that's an error or the item is left off and reported. The full schema
 is [`schema/lot.xsd`](../schema/lot.xsd); NewbieHouse has a complete

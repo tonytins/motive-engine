@@ -130,10 +130,17 @@ public enum InteractionActionSystem {
     /// - Throws: `InteractionActionError.actionIsNotRunning` if the action
     ///   has already reached a terminal state, or
     ///   `MotiveLevelsError.invalidElapsedSeconds` for invalid elapsed time.
+    /// - Parameters:
+    ///   - action: The running action to advance.
+    ///   - motives: The current motive values for the acting Sim.
+    ///   - elapsedSeconds: The simulated time available for this update.
+    ///   - motiveEffects: Optional effects to apply instead of the action's
+    ///     stored effects.
     public static func advance(
         _ action: InteractionActionState,
         motives: MotiveLevels,
-        bySeconds elapsedSeconds: Double
+        bySeconds elapsedSeconds: Double,
+        motiveEffects: [MotiveSignal]? = nil
     ) throws -> InteractionActionUpdate {
         guard action.status == .running else {
             throw InteractionActionError.actionIsNotRunning
@@ -149,7 +156,7 @@ public enum InteractionActionSystem {
             nextElapsedSeconds >= action.offer.durationSeconds ? .completed : .running
         let nextMotives = try MotiveSystem.fulfill(
             motives,
-            with: action.motiveEffects,
+            with: motiveEffects ?? action.motiveEffects,
             overSeconds: activeSeconds
         )
 

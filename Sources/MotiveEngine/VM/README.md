@@ -41,7 +41,8 @@ caller:
 `InteractionScript` compiles and validates a program once. It rejects a
 program that declares the reserved `effect` module.
 `InteractionScriptSystem.evaluate(_:input:)` runs it against an
-`InteractionScriptInput` built from a `SimStateData` and an `InteractionOffer`.
+`InteractionScriptInput` built from the actor's `SimStateData`, an
+`InteractionOffer`, and an optional target Sim.
 
 | Input | Type |
 | --- | --- |
@@ -50,6 +51,8 @@ program that declares the reserved `effect` module.
 | `item.id`, `item.definition` | string |
 | `interaction.id`, `interaction.name` | string |
 | `interaction.duration` | number, seconds |
+| `target.id`, `target.posture` | string, only for Sim-targeted interactions |
+| `target.hunger`, `target.energy`, `target.hygiene`, `target.bladder`, `target.social`, `target.fun` | number, 0–100; only for Sim-targeted interactions |
 
 The only output is `effect.fulfill(motive, strengthPerSecond)`. The engine
 validates each call after the run and returns `MotiveSignal` values in call

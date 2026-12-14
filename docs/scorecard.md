@@ -13,7 +13,7 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | Area | Done | Partial | Missing | Key numbers |
 |---|---:|---:|---:|---|
 | [Performance](#performance) | 4 | 0 | 4 | 4 benchmarks, all within budget; 4 scenarios not benchmarked yet (baseline 2026-10-14) |
-| [Simulation core](#simulation-core) | 10 | 1 | 3 | |
+| [Simulation core](#simulation-core) | 11 | 1 | 2 | |
 | [Buffs](#buffs) | 5 | 0 | 0 | |
 | [Scripting](#scripting) | 7 | 0 | 1 | 100,000-instruction and 256-call limits |
 | [Content packs](#content-packs) | 9 | 0 | 2 | pack format version 1 |
@@ -23,7 +23,7 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Distribution](#distribution) | 3 | 1 | 2 | tests on macOS; DocC on pull requests; Pages awaits repository setup |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 203 tests across both libraries on 2026-12-14.
+`swift test` passed all 213 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -68,12 +68,12 @@ number is recorded. Budgets are proposals until a first measurement.
 | CORE-3 | Item definitions are separate from placed instances | done | `definitionCatalogAndPlacedInstancesUseDifferentIDs` |
 | CORE-4 | Interaction content is validated: names, durations, strengths, duplicate IDs, capacity | done | `interactionDefinitionsRejectInvalidContent`, `catalogRejectsDuplicateDefinitionIDs`, `catalogRejectsDuplicateInteractionIDsWithinADefinition`, `itemDefinitionsRejectNonpositiveInteractionCapacity` |
 | CORE-5 | Eligibility reports every unmet requirement in a stable order, including capacity edges | done | `eligibilityReportsEveryUnmetRequirementInStableOrder`, `eligibilityAllowsAvailableActorAndItemAtCapacityBoundary`, `zeroCapacityAndOverCapacityItemsAreUnavailable`, `missingEligibilitySnapshotsAreReported` |
-| CORE-6 | Free will scores by urgency, breaks ties by stable ID, and picks nothing when nothing helps | done | `autonomyScoresAdvertisedBenefitsByCurrentMotiveUrgency`, `autonomyRankingUsesStableIDsForTiesAndRejectsNonPositiveChoices`, `autonomyScoringReportsOverflowInsteadOfReturningInvalidScores` |
+| CORE-6 | Free will scores by urgency, breaks ties by stable ID, and picks nothing when nothing helps | done | `autonomyScoresAdvertisedBenefitsByCurrentMotiveUrgency`, `autonomyRankingUsesStableIDsForTiesAndRejectsNonPositiveChoices`, `autonomyScoringReportsOverflowInsteadOfReturningInvalidScores`, `socialAutonomyChoosesTargetUsingTheActorsDirectedRelationshipValue` |
 | CORE-7 | Actions start, progress, complete, and stop without undoing applied effects | done | `actionProgressAppliesEffectsAndCompletesAtConfiguredDuration`, `actionInterruptionAndFailurePreservePriorProgressAndEffects`, `actionProgressRejectsInvalidElapsedTime` |
-| CORE-8 | World state validates IDs, references, households, positions, and occupancy | done | `simulationStateRejectsMissingAndDuplicateReferences`, `simulationStateValidatesSimPositionsAndUniqueOccupancy`, `lotStateValidatesGridBoundsAndUniqueItemIDs`, `simulationEntitiesRejectDuplicateIDsAndHouseholdMembers` |
-| CORE-9 | The session runs every phase in the declared order and reserves capacity | done | `standardSimulationPhaseOrderMatchesTheDeclaredWriteSequence`, `simulationSessionRoutesThenExecutesRequestedInteraction`, `simulationSessionReservesItemCapacityAndRollsBackInvalidCommands` |
+| CORE-8 | World state validates IDs, references, households, positions, occupancy, and directed relationships | done | `simulationStateRejectsMissingAndDuplicateReferences`, `simulationStateValidatesSimPositionsAndUniqueOccupancy`, `directedRelationshipsAreValidatedAndDefaultToNoStoredPair`, `lotStateValidatesGridBoundsAndUniqueItemIDs`, `simulationEntitiesRejectDuplicateIDsAndHouseholdMembers` |
+| CORE-9 | The session runs every phase in the declared order and reserves capacity and Sim participants | done | `standardSimulationPhaseOrderMatchesTheDeclaredWriteSequence`, `simulationSessionRoutesThenExecutesRequestedInteraction`, `simulationSessionReservesItemCapacityAndRollsBackInvalidCommands`, `startingTwoSocialActionsForOneTargetRollsBackTheStep`, `cancelingASocialActionReleasesItsTargetForAutonomy` |
 | CORE-10 | Routing avoids blocking items and Sims, and waits when approaches are temporarily full | done | `interactionRoutingAvoidsBlockedAndOccupiedPositions`, `interactionRoutingReportsNoFreeApproachTile`, `simulationSessionWaitsWhenSimsBlockEveryApproachTile` |
-| CORE-11 | Sims interact with each other, with relationships | missing | No Sim-to-Sim offers or relationship state; lot files' `relationship` field is ignored (Yamanote) |
+| CORE-11 | Sims interact with each other, with relationships | done | `directedRelationshipsAreLoadedIntoTheWorld`, `socialActionsRouteAndScaleEffectsByEachDirectedRelationship`, `socialAutonomyChoosesTargetUsingTheActorsDirectedRelationshipValue`, `socialScriptsCanReadTheirTargetSim`, `relationshipSectionRequiresVersionTwo`, `unsupportedLotVersionIsRejected` (Yamanote core) |
 | CORE-12 | A game in progress saves and restores, including running actions | partial | `ContentHealth` is `Codable` (`healthSurvivesASaveAndRejectsTamperedValues`); `SimulationState` is not, and `InteractionActionState` has no public initializer (Sobu) |
 | CORE-13 | The world changes while running: items placed or removed, Sims arriving, leaving, or changing lots | missing | `SimulationSession` has no commands for these; a game must build a new session (Sobu) |
 | CORE-14 | Posture changes and sleep | missing | `SimPosture` exists but the session never changes it; sleep tracking in `Household.swift` is internal and unused by the session (Joban) |

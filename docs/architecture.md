@@ -6,8 +6,8 @@ of a game's renderer, UI, and presentation.
 
 ## Current foundations
 
-The current codebase contains early building blocks, not a complete
-simulation loop:
+The current codebase has a deterministic simulation loop for its supported
+workflows, with the remaining gaps tracked in the roadmap:
 
 - motive values and signals, including complete per-Sim motive snapshots
   with clamped 0–100 values and pure `MotiveSystem.decay` and
@@ -16,17 +16,13 @@ simulation loop:
 - item identities, modifiers, and legacy JSON motive-signal decoding;
 - an optional buff contract with an ambient buff rule;
 - an optional wants and fears (SWAF) extension with tag- and motive-weighted
-  rolls, an aspiration bar, and reward points;
+  rolls, targeted memories, lifetime wants, and a shared reward-point score;
 - grid geometry and pathfinding;
+- a `SimulationSession` that applies commands, autonomy, movement, buffs,
+  scripts, actions, and typed events;
+- validated, directed relationship values between Sims;
 - a partial household sleep-event roster;
 - the independent Robusta scripting implementation.
-
-The Sim scheduler, running simulation tick, and Lot coordinator are not yet
-implemented as complete systems. Motive transformations,
-interaction offers and eligibility, autonomy scoring, and action transitions
-exist as independently testable value-level systems, but are not yet connected
-by a complete simulation loop. The APIs and examples in this overview describe
-direction where features remain planned; consult the roadmap for current status.
 
 Motive state requires a value for every `MotiveType`; missing values or
 decay rates are rejected during construction. Finite motive levels are
@@ -90,8 +86,13 @@ it is created. A Sim on a lot must have an in-bounds grid position, and two
 Sims cannot occupy the same tile.
 Households and lots are independent: household members can be on different
 lots, and a Sim can have no current lot or position. A Sim state holds motive
-values, posture, and an optional active interaction action. `GridSize` exposes
-lot bounds through `LotState`, which requires positive dimensions.
+values, posture, and an optional active interaction action. `SimulationState`
+also holds directed `SimRelationship` values in the range 0–100; pairs must
+refer to Sims in the state and may appear only once. The game updates these
+values with a session command. Missing pairs use a neutral value of 50 for
+social interactions, and the engine does not advance relationships itself.
+`GridSize` exposes lot bounds through `LotState`, which requires positive
+dimensions.
 
 `ItemDefinition.interactionCapacity` defaults to one and must be positive.
 The session counts an active interaction as a capacity reservation, including
@@ -103,12 +104,13 @@ occupied by other Sims are excluded from both paths and approach positions.
 Movement remains separate from autonomy scoring.
 
 `SimulationSnapshot` exposes the state as read-only entity arrays ordered by
-stable ID for deterministic client iteration. `SimulationStepResult` pairs a
-resulting snapshot with ordered `SimulationEvent` values for motive changes,
-buff effects, timed buffs starting and expiring, action changes, current-lot
-changes, and position changes.
+stable ID for deterministic client iteration, including directed relationships.
+`SimulationStepResult` pairs a resulting snapshot with ordered
+`SimulationEvent` values for motive changes, buff effects, timed buffs starting
+and expiring, action and relationship changes, current-lot changes, and
+position changes.
 
-`SimulationPhasePlan.standardOrder` records the intended order:
+`SimulationPhasePlan.standardOrder` records the order:
 commands, motive decay, buffs, offer generation, eligibility, autonomous
 decision, movement, action execution, then events. Commands and action
 execution own authoritative writes; motive decay and buffs update motive
@@ -118,16 +120,17 @@ movement updates position after action selection; events observe the final
 step state.
 
 `SimulationSession` coordinates one validated world state across simulation
-steps. It applies player interaction and cancellation commands,
-decays motives, applies optional buffs, chooses reachable eligible interactions for idle Sims,
-moves actors one grid tile per step, and advances an action only after the
-Sim reaches an available adjacent tile. Sims and events are processed in
-stable-ID and phase order. A cancellation suppresses autonomous reselection
-for that Sim during the same step. Scripted interactions run when their action starts.
-If an offer has a script, the session evaluates it with the Sim's current
-state, and the action applies the script's effects instead of the written
-`motiveEffects` for its whole duration. The effects are stored in the
-action's `motiveEffects`. A script that throws, exceeds the instruction
+steps. It applies player interaction, cancellation, and relationship-update
+commands, decays motives, applies optional buffs, chooses reachable eligible
+interactions for idle Sims, moves actors one grid tile per step, and advances
+an action only after its actor reaches an available adjacent tile. Sims and
+events are processed in stable-ID and phase order. A cancellation suppresses
+autonomous reselection for that Sim during the same step. Scripted interactions
+run when their action starts. If an offer has a script, the session evaluates
+it with the actor's current state and, for Sim interactions, the target's
+current state. The action applies the script's effects instead of the written
+`motiveEffects` for its whole duration. The effects are stored in the action's
+`motiveEffects`. A script that throws, exceeds the instruction
 limit, or reports an invalid effect does not stop the step: the action ends
 as `.failed(.scriptFailed(failure))`, where the typed
 `InteractionScriptFailure` separates runtime errors from invalid effects, and
@@ -135,7 +138,7 @@ an `actionChanged` event reports it. Invalid `effect.fulfill` calls with
 literal arguments are rejected earlier, when the script is created.
 A failed player command then keeps autonomy idle for that Sim for the rest of
 the step, while autonomy reports the failure and tries the next useful offer.
-Advertised benefits are unaffected, so scripts do not change ranking. An action waits if other Sims temporarily
+Scripts do not change ranking. An action waits if other Sims temporarily
 occupy every approach tile and fails only when the static lot layout has no
 route. A rejected command leaves the session unchanged. The session does not
 transfer Sims between lots or own concurrency; callers can isolate it at their
@@ -157,11 +160,22 @@ one item definition. Durations must be positive and finite. Advertised
 benefits and actual effects must have finite strengths, but they are
 deliberately allowed to differ.
 
+Games supply Sim-targeted interaction definitions separately from content
+packs. Definitions use the existing `sim` modifier, and
+`ItemDefinitionCatalog.simInteractionOffers(targeting:)` creates one offer for
+a concrete target Sim. The offer retains that target identity through
+eligibility, autonomy, routing, scripts, and action execution. The target must
+be a different Sim on the same lot. One action is stored on the actor and
+reserves both participants while it runs; only the actor moves, to a free tile
+next to the stationary target. Completion, interruption, or failure releases
+the target.
+
 `InteractionEligibilitySystem.evaluate` checks an offer against optional
-actor and item snapshots. Actor snapshots provide posture and whether
-the actor can start another interaction. Item snapshots provide current
-availability, capacity, and occupancy. Missing snapshots, unavailable
-actors/items, posture mismatches, and full capacity are returned as
+actor, item, and target-Sim snapshots. Actor snapshots provide posture and
+whether the actor can start another interaction. Item snapshots provide
+current availability, capacity, and occupancy; target snapshots provide
+whether the target can participate. Missing snapshots, unavailable
+actors/items/targets, posture mismatches, and full capacity are returned as
 explicit reasons in a stable order. Snapshot construction rejects
 negative capacity or occupancy; zero capacity and over-capacity
 occupancy are represented and report as full. Eligibility does not
@@ -173,6 +187,8 @@ For each motive, urgency is `(100 - level) / 100`. Advertised benefit rates
 are summed per motive and multiplied by that motive's urgency; negative
 benefits lower the score. The explainable result includes each motive's
 level, urgency, combined advertised rate, and weighted contribution.
+For Sim interactions, the session scales the advertised social benefit by the
+actor's directed relationship toward the target before ranking.
 
 Ranked candidates sort by descending score, then item-instance ID,
 item-definition ID, and interaction ID. An offer is useful only when its
@@ -193,6 +209,13 @@ effects already applied. Failure reasons are explicit values supplied by
 the caller. Terminal actions cannot be advanced or terminated again.
 These transitions return new values and do not own or mutate authoritative
 simulation state.
+
+For a Sim interaction, the session applies the action's social effect to both
+participants. Each participant's effect is multiplied by their own directed
+relationship toward the other Sim divided by 100. Other motive effects are
+unchanged. The game controls relationship progression through explicit
+relationship-update commands; the engine does not add friendship stages or
+relationship deltas.
 
 ```swift
 if let chairDefinitionID = ItemDefinitionID("basic-chair"),

@@ -161,22 +161,20 @@ existing `Aspiration*` names where their meaning remains accurate. The
 
 ## Left to the builder
 
-- Choose the smallest public representation for Sim-targeted offers and a
-  shared action that fits the existing offer, command, routing, and event
-  model. Keep the two-party action canonical and make participant availability
-  derivable or validated.
-- Decide how the acting Sim reaches the target using the current grid router,
-  without moving or reserving the target inconsistently.
-- Choose the smallest validated relationship and shared-action value types
-  that fit current public APIs. Reject missing Sims, duplicate directed pairs,
-  out-of-range values, and non-finite arithmetic.
-- Keep relationship progression game-controlled. Do not add authored
-  relationship deltas, engine-defined friendship stages, or a broader
-  relationship progression system. Provide only the state operation or
-  command needed for a game to update its own directed values.
-- Preserve old lot layouts and make any new relationship section optional.
-  Update `schema/lot.xsd`, its decoded example/test, `docs/modding.md`, and the
-  example layout together if lot content is extended.
+- Phase 2 uses `InteractionOffer.targetSimID` for a concrete target and
+  supplies `.sim` definitions separately to `SimulationSession`, not through
+  content packs. The actor owns the single action; the session derives and
+  validates the target's reservation from that offer.
+- The actor routes with the existing grid system to a free tile beside the
+  target. The target stays in place. Both participants receive their own
+  relationship-scaled social effect.
+- `SimRelationship` is a validated directed value. Games update it through a
+  session command; the engine adds no relationship progression or stages.
+  Missing pairs use neutral `50` for social scoring and effects.
+- Lot layouts accept optional explicit relationship pairs. The unpaired
+  per-Sim `relationship` attribute stays ignored. Version 2 marks the new
+  section; layouts without a version remain version 1. The schema, decoded
+  example, modding guide, and tests are updated together.
 - Update `Package.swift` so NewbieHouse depends on `MotiveEngineSWAF`, while
   keeping the core target independent of SWAF.
 - Use one shared goal profile/state/system. Preserve the aspiration meter and

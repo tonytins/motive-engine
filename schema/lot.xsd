@@ -21,6 +21,18 @@
       <xs:maxInclusive value="100"/>
     </xs:restriction>
   </xs:simpleType>
+  <xs:simpleType name="relationshipValue">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="lotFormatVersion">
+    <xs:restriction base="xs:positiveInteger">
+      <xs:minInclusive value="1"/>
+      <xs:maxInclusive value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
   <xs:complexType name="motiveLevels">
     <xs:sequence>
       <xs:element name="motive" minOccurs="0" maxOccurs="6">
@@ -62,9 +74,20 @@
           <xs:attribute name="y" type="xs:nonNegativeInteger" use="required"/>
           <xs:attribute name="relationship" type="xs:double">
             <xs:annotation>
-              <xs:documentation>Reserved for relationships, which are not simulated yet. Ignored.</xs:documentation>
+              <xs:documentation>Legacy attribute retained for compatibility. Use the lot relationships section; this attribute is ignored.</xs:documentation>
             </xs:annotation>
           </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="relationshipPairs">
+    <xs:sequence>
+      <xs:element name="relationship" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="from" type="identifier" use="required"/>
+          <xs:attribute name="to" type="identifier" use="required"/>
+          <xs:attribute name="value" type="relationshipValue" use="required"/>
         </xs:complexType>
       </xs:element>
     </xs:sequence>
@@ -74,10 +97,12 @@
       <xs:sequence>
         <xs:element name="items" type="itemPlacements"/>
         <xs:element name="sims" type="simPlacements"/>
+        <xs:element name="relationships" type="relationshipPairs" minOccurs="0"/>
       </xs:sequence>
       <xs:attribute name="width" type="xs:positiveInteger" use="required"/>
       <xs:attribute name="height" type="xs:positiveInteger" use="required"/>
       <xs:attribute name="household" type="identifier"/>
+      <xs:attribute name="version" type="lotFormatVersion"/>
     </xs:complexType>
     <xs:unique name="uniqueItemIDs">
       <xs:selector xpath="items/item"/>
@@ -87,5 +112,13 @@
       <xs:selector xpath="sims/sim"/>
       <xs:field xpath="@id"/>
     </xs:unique>
+    <xs:keyref name="relationshipSources" refer="uniqueSimIDs">
+      <xs:selector xpath="relationships/relationship"/>
+      <xs:field xpath="@from"/>
+    </xs:keyref>
+    <xs:keyref name="relationshipTargets" refer="uniqueSimIDs">
+      <xs:selector xpath="relationships/relationship"/>
+      <xs:field xpath="@to"/>
+    </xs:keyref>
   </xs:element>
 </xs:schema>

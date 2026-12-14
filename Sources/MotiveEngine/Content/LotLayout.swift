@@ -1,7 +1,7 @@
 import Foundation
 
-/// The starting point for one lot: its size, where items go, and the Sims who
-/// live there.
+/// The starting point for one lot: its size, where items go, the Sims who
+/// live there, and optional directed relationship values.
 ///
 /// Items are placed by qualified definition ID, such as `base:fridge`, so a
 /// layout works with whatever content packs a game loads. A layout is the
@@ -64,18 +64,23 @@ public struct LotLayout: Equatable, Sendable {
     /// Sims, in the order written.
     public let sims: [SimPlacement]
 
+    /// Directed relationship values, in the order written.
+    public let relationships: [SimRelationship]
+
     /// Creates a validated layout.
     ///
     /// Positions are checked against the size, and Sims against items, when
     /// the layout becomes a ``SimulationState``.
     ///
-    /// - Throws: ``LotLayoutError`` for a size that isn't positive, a duplicate
-    ///   item or Sim ID, or an empty Sim name.
+    /// - Throws: ``LotLayoutError`` for a size that isn't positive, duplicate
+    ///   item or Sim IDs, duplicate relationship pairs, missing relationship
+    ///   Sims, or an empty Sim name.
     public init(
         size: GridSize,
         householdID: HouseholdID? = nil,
         items: [ItemPlacement],
-        sims: [SimPlacement]
+        sims: [SimPlacement],
+        relationships: [SimRelationship] = []
     ) throws {
         guard size.width > 0, size.height > 0 else {
             throw LotLayoutError.invalidSize
@@ -93,14 +98,39 @@ public struct LotLayout: Equatable, Sendable {
                 throw LotLayoutError.emptyName(sim.id)
             }
         }
+        for relationship in relationships {
+            guard simIDs.contains(relationship.fromSimID) else {
+                throw LotLayoutError.missingRelationshipSim(relationship.fromSimID)
+            }
+            guard simIDs.contains(relationship.toSimID) else {
+                throw LotLayoutError.missingRelationshipSim(relationship.toSimID)
+            }
+        }
+        var relationshipPairs: Set<SimRelationshipPair> = []
+        for relationship in relationships {
+            let pair = SimRelationshipPair(
+                fromSimID: relationship.fromSimID,
+                toSimID: relationship.toSimID
+            )
+            guard relationshipPairs.insert(pair).inserted else {
+                throw LotLayoutError.duplicateRelationshipPair(
+                    from: relationship.fromSimID,
+                    to: relationship.toSimID
+                )
+            }
+        }
 
         self.size = size
         self.householdID = householdID
         self.items = items
         self.sims = sims
+        self.relationships = relationships
     }
 
     /// Parses and validates a layout from XML matching `schema/lot.xsd`.
+    ///
+    /// An omitted version means version 1. The relationships section requires
+    /// version 2; unsupported versions are rejected.
     ///
     /// - Throws: An XML parsing error for malformed content, ``LotLayoutError``
     ///   for invalid values or an unknown motive name, and ``MotiveLevelsError``
@@ -111,9 +141,27 @@ public struct LotLayout: Equatable, Sendable {
             throw XMLContentError.unexpectedElement(root.name, parent: "document")
         }
         try root.validate(
-            attributes: Set(["width", "height", "household"]).union(XMLContentElement.editorSchemaAttributes),
-            children: ["items", "sims"]
+            attributes: Set(["width", "height", "household", "version"]).union(
+                XMLContentElement.editorSchemaAttributes),
+            children: ["items", "sims", "relationships"]
         )
+
+        let version: Int
+        if let rawVersion = root.optionalAttribute("version") {
+            guard let parsedVersion = Int(rawVersion) else {
+                throw XMLContentError.invalidValue(
+                    rawVersion,
+                    element: root.name,
+                    attribute: "version"
+                )
+            }
+            guard (1...2).contains(parsedVersion) else {
+                throw LotLayoutError.unsupportedVersion(parsedVersion)
+            }
+            version = parsedVersion
+        } else {
+            version = 1
+        }
 
         let rawWidth = try root.requiredAttribute("width")
         let width = try Self.integer(rawWidth, element: root.name, attribute: "width")
@@ -183,11 +231,54 @@ public struct LotLayout: Equatable, Sendable {
             )
         }
 
+        let relationshipsElement = try root.optionalChild("relationships")
+        if version == 1, relationshipsElement != nil {
+            throw LotLayoutError.relationshipsRequireVersion2
+        }
+        let relationships: [SimRelationship] =
+            try relationshipsElement.map { element in
+                try element.validate(attributes: [], children: ["relationship"])
+                return try element.childElements(named: "relationship").map { relationship in
+                    try relationship.validate(
+                        attributes: ["from", "to", "value"],
+                        children: []
+                    )
+                    let fromSimID = try Self.identifier(
+                        SimID.self,
+                        rawValue: relationship.requiredAttribute("from"),
+                        element: relationship.name,
+                        attribute: "from"
+                    )
+                    let toSimID = try Self.identifier(
+                        SimID.self,
+                        rawValue: relationship.requiredAttribute("to"),
+                        element: relationship.name,
+                        attribute: "to"
+                    )
+                    guard fromSimID != toSimID else {
+                        throw LotLayoutError.selfRelationship(fromSimID)
+                    }
+                    let rawValue = try relationship.requiredAttribute("value")
+                    guard let value = Double(rawValue),
+                        value.isFinite,
+                        (0...100).contains(value)
+                    else {
+                        throw XMLContentError.invalidValue(
+                            rawValue,
+                            element: relationship.name,
+                            attribute: "value"
+                        )
+                    }
+                    return try SimRelationship(from: fromSimID, to: toSimID, value: value)
+                }
+            } ?? []
+
         try self.init(
             size: GridSize(width: width, height: height),
             householdID: householdID,
             items: items,
-            sims: sims
+            sims: sims,
+            relationships: relationships
         )
     }
 
@@ -218,24 +309,31 @@ public struct LotLayout: Equatable, Sendable {
                 skippedItems.append(item)
                 continue
             }
-            placedItems.append(PlacedItem(id: item.id, definitionID: item.definitionID, position: item.position))
+            placedItems.append(
+                PlacedItem(id: item.id, definitionID: item.definitionID, position: item.position))
         }
 
         let simStates = sims.map {
-            SimStateData(id: $0.id, motives: $0.motives, posture: .standing, currentLotID: lotID, position: $0.position)
+            SimStateData(
+                id: $0.id, motives: $0.motives, posture: .standing, currentLotID: lotID,
+                position: $0.position)
         }
-        let households = try householdID.map {
-            [try HouseholdState(id: $0, memberIDs: sims.map(\.id))]
-        } ?? []
+        let households =
+            try householdID.map {
+                [try HouseholdState(id: $0, memberIDs: sims.map(\.id))]
+            } ?? []
         let state = try SimulationState(
             sims: simStates,
             households: households,
-            lots: [LotState(id: lotID, bounds: size, placedItems: placedItems)]
+            lots: [LotState(id: lotID, bounds: size, placedItems: placedItems)],
+            relationships: relationships
         )
         return LotLayoutResult(state: state, skippedItems: skippedItems)
     }
 
-    private static func motiveLevels(_ values: [String: Double], for simID: SimID) throws -> MotiveLevels {
+    private static func motiveLevels(_ values: [String: Double], for simID: SimID) throws
+        -> MotiveLevels
+    {
         var levels: [MotiveType: Double] = [:]
         for (name, value) in values {
             guard let motiveType = MotiveType(rawValue: name) else {
@@ -254,7 +352,8 @@ public struct LotLayout: Equatable, Sendable {
             let name = try motive.requiredAttribute("name")
             let rawLevel = try motive.requiredAttribute("level")
             guard let level = Double(rawLevel) else {
-                throw XMLContentError.invalidValue(rawLevel, element: motive.name, attribute: "level")
+                throw XMLContentError.invalidValue(
+                    rawLevel, element: motive.name, attribute: "level")
             }
             guard values.updateValue(level, forKey: name) == nil else {
                 throw XMLContentError.duplicateElement(name, parent: element.name)
@@ -271,7 +370,9 @@ public struct LotLayout: Equatable, Sendable {
         return GridPosition(x: x, y: y)
     }
 
-    private static func integer(_ rawValue: String, element: String, attribute: String) throws -> Int {
+    private static func integer(_ rawValue: String, element: String, attribute: String) throws
+        -> Int
+    {
         guard let value = Int(rawValue) else {
             throw XMLContentError.invalidValue(rawValue, element: element, attribute: attribute)
         }
@@ -312,6 +413,12 @@ public struct LotLayoutResult: Equatable, Sendable {
 
 /// An invalid lot layout.
 public enum LotLayoutError: Error, Equatable, Sendable {
+    /// A lot layout uses a version newer than or otherwise unsupported by this reader.
+    case unsupportedVersion(Int)
+
+    /// The relationships section requires lot layout version 2.
+    case relationshipsRequireVersion2
+
     /// The width or height isn't positive.
     case invalidSize
 
@@ -320,6 +427,15 @@ public enum LotLayoutError: Error, Equatable, Sendable {
 
     /// Two Sims use the same ID.
     case duplicateSim(SimID)
+
+    /// A relationship refers to a Sim not listed in this layout.
+    case missingRelationshipSim(SimID)
+
+    /// Two relationship values use the same directed pair.
+    case duplicateRelationshipPair(from: SimID, to: SimID)
+
+    /// A Sim cannot have a relationship value toward itself.
+    case selfRelationship(SimID)
 
     /// A Sim's name is empty.
     case emptyName(SimID)

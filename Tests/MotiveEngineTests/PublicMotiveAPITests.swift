@@ -210,6 +210,62 @@ struct PublicMotiveAPITests {
         #expect(state.lots.count == 2)
     }
 
+    @Test func directedRelationshipsAreValidatedAndDefaultToNoStoredPair() throws {
+        let firstSimID = try #require(SimID("sim-1"))
+        let secondSimID = try #require(SimID("sim-2"))
+        let unknownSimID = try #require(SimID("sim-3"))
+        let firstSim = SimStateData(
+            id: firstSimID,
+            motives: try makeMotiveLevels(),
+            posture: .standing
+        )
+        let secondSim = SimStateData(
+            id: secondSimID,
+            motives: try makeMotiveLevels(),
+            posture: .standing
+        )
+        let relationship = try SimRelationship(from: firstSimID, to: secondSimID, value: 80)
+        let state = try SimulationState(
+            sims: [firstSim, secondSim],
+            households: [],
+            lots: [],
+            relationships: [relationship]
+        )
+
+        #expect(state.relationship(from: firstSimID, to: secondSimID) == 80)
+        #expect(state.relationship(from: secondSimID, to: firstSimID) == nil)
+        #expect(state.relationships == [relationship])
+        #expect(throws: SimulationStateError.missingRelationshipSim(unknownSimID)) {
+            try SimulationState(
+                sims: [firstSim, secondSim],
+                households: [],
+                lots: [],
+                relationships: [
+                    try SimRelationship(from: firstSimID, to: unknownSimID, value: 50)
+                ]
+            )
+        }
+        #expect(
+            throws: SimulationStateError.duplicateRelationship(
+                from: firstSimID,
+                to: secondSimID
+            )
+        ) {
+            try SimulationState(
+                sims: [firstSim, secondSim],
+                households: [],
+                lots: [],
+                relationships: [relationship, relationship]
+            )
+        }
+        #expect(throws: SimRelationshipError.sameSim) {
+            try SimRelationship(from: firstSimID, to: firstSimID, value: 50)
+        }
+        #expect(throws: SimRelationshipError.invalidValue) {
+            try SimRelationship(from: firstSimID, to: secondSimID, value: .infinity)
+        }
+    }
+
     @Test func simulationSnapshotOrdersTopLevelEntitiesByStableID() throws {
         let firstSim = SimStateData(
             id: try #require(SimID("z-sim")),
@@ -297,10 +353,12 @@ struct PublicMotiveAPITests {
             currentLotID: missingLotID
         )
 
-        #expect(throws: SimulationStateError.missingCurrentLot(
-            simID: simID,
-            lotID: missingLotID
-        )) {
+        #expect(
+            throws: SimulationStateError.missingCurrentLot(
+                simID: simID,
+                lotID: missingLotID
+            )
+        ) {
             try SimulationState(sims: [sim], households: [], lots: [])
         }
 
@@ -320,10 +378,12 @@ struct PublicMotiveAPITests {
             currentLotID: lotID,
             position: GridPosition(x: 0, y: 0)
         )
-        #expect(throws: SimulationStateError.missingHouseholdMember(
-            householdID: householdID,
-            simID: try #require(SimID("unknown"))
-        )) {
+        #expect(
+            throws: SimulationStateError.missingHouseholdMember(
+                householdID: householdID,
+                simID: try #require(SimID("unknown"))
+            )
+        ) {
             try SimulationState(
                 sims: [simAtValidLot],
                 households: [missingMember],
@@ -419,10 +479,12 @@ struct PublicMotiveAPITests {
         #expect(throws: SimulationStateError.duplicateLotID(lotID)) {
             try SimulationState(sims: [], households: [], lots: [emptyLot, emptyLot])
         }
-        #expect(throws: HouseholdStateError.duplicateMember(
-            householdID: householdID,
-            simID: simID
-        )) {
+        #expect(
+            throws: HouseholdStateError.duplicateMember(
+                householdID: householdID,
+                simID: simID
+            )
+        ) {
             try HouseholdState(id: householdID, memberIDs: [simID, simID])
         }
     }
@@ -446,7 +508,7 @@ struct PublicMotiveAPITests {
                         motives: motives,
                         posture: .standing,
                         currentLotID: lotID
-                    ),
+                    )
                 ],
                 households: [],
                 lots: [lot]
@@ -460,16 +522,18 @@ struct PublicMotiveAPITests {
                         motives: motives,
                         posture: .standing,
                         position: GridPosition(x: 0, y: 0)
-                    ),
+                    )
                 ],
                 households: [],
                 lots: [lot]
             )
         }
-        #expect(throws: SimulationStateError.positionOutsideCurrentLot(
-            simID: firstSimID,
-            lotID: lotID
-        )) {
+        #expect(
+            throws: SimulationStateError.positionOutsideCurrentLot(
+                simID: firstSimID,
+                lotID: lotID
+            )
+        ) {
             try SimulationState(
                 sims: [
                     SimStateData(
@@ -478,16 +542,18 @@ struct PublicMotiveAPITests {
                         posture: .standing,
                         currentLotID: lotID,
                         position: GridPosition(x: 2, y: 0)
-                    ),
+                    )
                 ],
                 households: [],
                 lots: [lot]
             )
         }
-        #expect(throws: SimulationStateError.duplicateSimPosition(
-            lotID: lotID,
-            position: GridPosition(x: 0, y: 0)
-        )) {
+        #expect(
+            throws: SimulationStateError.duplicateSimPosition(
+                lotID: lotID,
+                position: GridPosition(x: 0, y: 0)
+            )
+        ) {
             try SimulationState(
                 sims: [
                     SimStateData(
@@ -512,17 +578,18 @@ struct PublicMotiveAPITests {
     }
 
     @Test func standardSimulationPhaseOrderMatchesTheDeclaredWriteSequence() {
-        #expect(SimulationPhasePlan.standardOrder == [
-            .commands,
-            .motiveDecay,
-            .buffs,
-            .offerGeneration,
-            .eligibility,
-            .autonomousDecision,
-            .movement,
-            .actionExecution,
-            .events,
-        ])
+        #expect(
+            SimulationPhasePlan.standardOrder == [
+                .commands,
+                .motiveDecay,
+                .buffs,
+                .offerGeneration,
+                .eligibility,
+                .autonomousDecision,
+                .movement,
+                .actionExecution,
+                .events,
+            ])
     }
 
     @Test func interactionRoutingAvoidsBlockedAndOccupiedPositions() {
@@ -532,7 +599,7 @@ struct PublicMotiveAPITests {
         let occupied = Set([GridPosition(x: 1, y: 2)])
         var position = origin
 
-        for _ in 0 ..< 20 {
+        for _ in 0..<20 {
             let step = InteractionRoutingSystem.nextStep(
                 from: position,
                 towardItemAt: itemPosition,
@@ -546,7 +613,7 @@ struct PublicMotiveAPITests {
                 #expect(!occupied.contains(position))
                 #expect(position != GridPosition(x: 2, y: 1))
                 return
-            case let .move(to: nextPosition):
+            case .move(to: let nextPosition):
                 #expect(position.distance(to: nextPosition) == 1)
                 #expect(!occupied.contains(nextPosition))
                 #expect(nextPosition != GridPosition(x: 2, y: 1))
@@ -634,32 +701,34 @@ struct PublicMotiveAPITests {
                     simID: simID,
                     itemInstanceID: itemInstanceID,
                     interactionDefinitionID: interactionID
-                ),
+                )
             ]
         )
         let approachingSim = try #require(session.state.sim(for: simID))
         #expect(approachingSim.position == GridPosition(x: 1, y: 1))
         #expect(approachingSim.activeAction?.elapsedSeconds == 0)
         #expect(approachingSim.motives.level(for: .fun) == 50)
-        #expect(approachResult.events.contains(
-            .positionChanged(
-                simID: simID,
-                from: GridPosition(x: 0, y: 1),
-                to: GridPosition(x: 1, y: 1)
-            )
-        ))
+        #expect(
+            approachResult.events.contains(
+                .positionChanged(
+                    simID: simID,
+                    from: GridPosition(x: 0, y: 1),
+                    to: GridPosition(x: 1, y: 1)
+                )
+            ))
 
         let completionResult = try session.step(bySeconds: 5)
         let completedSim = try #require(session.state.sim(for: simID))
         #expect(completedSim.position == GridPosition(x: 2, y: 1))
         #expect(completedSim.activeAction == nil)
         #expect(completedSim.motives.level(for: .fun) == 54)
-        #expect(completionResult.events.contains {
-            if case .actionChanged(simID: simID, action: let action) = $0 {
-                return action.status == .completed
-            }
-            return false
-        })
+        #expect(
+            completionResult.events.contains {
+                if case .actionChanged(simID: simID, action: let action) = $0 {
+                    return action.status == .completed
+                }
+                return false
+            })
     }
 
     @Test func simulationSessionWaitsWhenSimsBlockEveryApproachTile() throws {
@@ -708,6 +777,7 @@ struct PublicMotiveAPITests {
                 position: position
             )
         }
+
         let targetSimID = try #require(SimID("target"))
         let targetSim = SimStateData(
             id: targetSimID,
@@ -739,7 +809,7 @@ struct PublicMotiveAPITests {
                     simID: targetSimID,
                     itemInstanceID: itemInstanceID,
                     interactionDefinitionID: interactionID
-                ),
+                )
             ]
         )
 
@@ -747,6 +817,350 @@ struct PublicMotiveAPITests {
         #expect(waitingSim.position == GridPosition(x: 0, y: 0))
         #expect(waitingSim.activeAction?.status == .running)
         #expect(waitingSim.activeAction?.elapsedSeconds == 0)
+    }
+
+    @Test func socialActionsRouteAndScaleEffectsByEachDirectedRelationship() throws {
+        let lotID = try #require(LotID("social-lot"))
+        let actorID = try #require(SimID("bob"))
+        let targetID = try #require(SimID("betty"))
+        let interactionID = try #require(InteractionDefinitionID("chat"))
+        let definitionID = try #require(ItemDefinitionID("social"))
+        let interaction = try InteractionDefinition(
+            id: interactionID,
+            name: "Chat",
+            advertisedBenefits: [
+                MotiveBenefit(motiveType: .social, expectedStrengthPerSecond: 4)
+            ],
+            motiveEffects: [
+                MotiveSignal(motiveType: .social, strengthPerSecond: 4)
+            ],
+            durationSeconds: 2
+        )
+        let socialDefinition = try ItemDefinition(
+            id: definitionID,
+            identity: ItemIdentity(name: "Sim", itemTypes: .sim),
+            signals: [],
+            interactions: [interaction]
+        )
+        let state = try SimulationState(
+            sims: [
+                SimStateData(
+                    id: actorID,
+                    motives: try makeMotiveLevels([.social: 50]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 0, y: 1)
+                ),
+                SimStateData(
+                    id: targetID,
+                    motives: try makeMotiveLevels([.social: 50]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 2, y: 1)
+                ),
+            ],
+            households: [],
+            lots: [try LotState(id: lotID, bounds: GridSize(width: 4, height: 3), placedItems: [])]
+        )
+        let decayRates = try MotiveDecayRates(
+            ratesPerSecond: Dictionary(
+                uniqueKeysWithValues: MotiveType.allCases.map { ($0, 0.0) }
+            )
+        )
+        var session = try SimulationSession(
+            state: state,
+            itemCatalog: ItemDefinitionCatalog(definitions: []),
+            motiveDecayRates: decayRates,
+            simInteractionDefinitions: [socialDefinition]
+        )
+
+        let firstStep = try session.step(
+            bySeconds: 1,
+            commands: [
+                .setRelationship(try SimRelationship(from: actorID, to: targetID, value: 25)),
+                .setRelationship(try SimRelationship(from: targetID, to: actorID, value: 75)),
+                .startSimInteraction(
+                    simID: actorID,
+                    targetSimID: targetID,
+                    interactionDefinitionID: interactionID
+                ),
+            ]
+        )
+        let actorAfterFirstStep = try #require(session.state.sim(for: actorID))
+        let targetAfterFirstStep = try #require(session.state.sim(for: targetID))
+        #expect(actorAfterFirstStep.position == GridPosition(x: 1, y: 1))
+        #expect(actorAfterFirstStep.activeAction?.elapsedSeconds == 1)
+        #expect(actorAfterFirstStep.motives.level(for: .social) == 51)
+        #expect(targetAfterFirstStep.position == GridPosition(x: 2, y: 1))
+        #expect(targetAfterFirstStep.activeAction == nil)
+        #expect(targetAfterFirstStep.motives.level(for: .social) == 53)
+        #expect(firstStep.snapshot.relationships.count == 2)
+        #expect(
+            firstStep.events.contains {
+                if case .relationshipChanged(
+                    from: actorID, to: targetID, previous: nil, current: 25) = $0
+                {
+                    return true
+                }
+                return false
+            })
+
+        let completion = try session.step(bySeconds: 1)
+        #expect(session.state.sim(for: actorID)?.activeAction == nil)
+        #expect(session.state.sim(for: actorID)?.motives.level(for: .social) == 52)
+        #expect(session.state.sim(for: targetID)?.motives.level(for: .social) == 56)
+        #expect(
+            completion.events.contains {
+                if case .actionChanged(simID: actorID, action: let action) = $0 {
+                    return action.status == .completed
+                }
+                return false
+            })
+
+        let beforeInvalidUpdate = session.state
+        let unknownSimID = try #require(SimID("missing"))
+        #expect(throws: SimulationSessionError.missingSim(unknownSimID)) {
+            try session.step(
+                bySeconds: 0,
+                commands: [
+                    .setRelationship(
+                        try SimRelationship(from: actorID, to: unknownSimID, value: 80)
+                    )
+                ]
+            )
+        }
+        #expect(session.state == beforeInvalidUpdate)
+    }
+
+    @Test func startingTwoSocialActionsForOneTargetRollsBackTheStep() throws {
+        let lotID = try #require(LotID("social-lot"))
+        let actorID = try #require(SimID("alice"))
+        let secondActorID = try #require(SimID("bob"))
+        let targetID = try #require(SimID("betty"))
+        let interactionID = try #require(InteractionDefinitionID("chat"))
+        let definitionID = try #require(ItemDefinitionID("social"))
+        let interaction = try InteractionDefinition(
+            id: interactionID,
+            name: "Chat",
+            advertisedBenefits: [],
+            motiveEffects: [],
+            durationSeconds: 5
+        )
+        let socialDefinition = try ItemDefinition(
+            id: definitionID,
+            identity: ItemIdentity(name: "Sim", itemTypes: .sim),
+            signals: [],
+            interactions: [interaction]
+        )
+        let sims = try [
+            SimStateData(
+                id: actorID,
+                motives: makeMotiveLevels(),
+                posture: .standing,
+                currentLotID: lotID,
+                position: GridPosition(x: 0, y: 0)
+            ),
+            SimStateData(
+                id: secondActorID,
+                motives: makeMotiveLevels(),
+                posture: .standing,
+                currentLotID: lotID,
+                position: GridPosition(x: 4, y: 0)
+            ),
+            SimStateData(
+                id: targetID,
+                motives: makeMotiveLevels(),
+                posture: .standing,
+                currentLotID: lotID,
+                position: GridPosition(x: 2, y: 2)
+            ),
+        ]
+        let state = try SimulationState(
+            sims: sims,
+            households: [],
+            lots: [try LotState(id: lotID, bounds: GridSize(width: 5, height: 4), placedItems: [])]
+        )
+        let decayRates = try MotiveDecayRates(
+            ratesPerSecond: Dictionary(
+                uniqueKeysWithValues: MotiveType.allCases.map { ($0, 0.0) }
+            )
+        )
+        var session = try SimulationSession(
+            state: state,
+            itemCatalog: ItemDefinitionCatalog(definitions: []),
+            motiveDecayRates: decayRates,
+            simInteractionDefinitions: [socialDefinition]
+        )
+
+        let before = session.state
+        #expect(
+            throws: SimulationSessionError.simInteractionIneligible(
+                actor: secondActorID,
+                target: targetID,
+                reasons: [.simTargetUnavailable]
+            )
+        ) {
+            try session.step(
+                bySeconds: 1,
+                commands: [
+                    .startSimInteraction(
+                        simID: actorID,
+                        targetSimID: targetID,
+                        interactionDefinitionID: interactionID
+                    ),
+                    .startSimInteraction(
+                        simID: secondActorID,
+                        targetSimID: targetID,
+                        interactionDefinitionID: interactionID
+                    ),
+                ]
+            )
+        }
+        #expect(session.state == before)
+    }
+
+    @Test func socialAutonomyChoosesTargetUsingTheActorsDirectedRelationshipValue() throws {
+        let lotID = try #require(LotID("social-lot"))
+        let firstSimID = try #require(SimID("alice"))
+        let secondSimID = try #require(SimID("betty"))
+        let thirdSimID = try #require(SimID("carol"))
+        let interactionID = try #require(InteractionDefinitionID("chat"))
+        let definitionID = try #require(ItemDefinitionID("social"))
+        let interaction = try InteractionDefinition(
+            id: interactionID,
+            name: "Chat",
+            advertisedBenefits: [
+                MotiveBenefit(motiveType: .social, expectedStrengthPerSecond: 2)
+            ],
+            motiveEffects: [],
+            durationSeconds: 5
+        )
+        let socialDefinition = try ItemDefinition(
+            id: definitionID,
+            identity: ItemIdentity(name: "Sim", itemTypes: .sim),
+            signals: [],
+            interactions: [interaction]
+        )
+        let state = try SimulationState(
+            sims: [
+                SimStateData(
+                    id: firstSimID,
+                    motives: try makeMotiveLevels([.social: 0]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 0, y: 0)
+                ),
+                SimStateData(
+                    id: secondSimID,
+                    motives: try makeMotiveLevels([.social: 0]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 1, y: 0)
+                ),
+                SimStateData(
+                    id: thirdSimID,
+                    motives: try makeMotiveLevels([.social: 0]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 2, y: 0)
+                ),
+            ],
+            households: [],
+            lots: [try LotState(id: lotID, bounds: GridSize(width: 4, height: 3), placedItems: [])],
+            relationships: [
+                try SimRelationship(from: firstSimID, to: secondSimID, value: 0),
+                try SimRelationship(from: firstSimID, to: thirdSimID, value: 100),
+            ]
+        )
+        let decayRates = try MotiveDecayRates(
+            ratesPerSecond: Dictionary(
+                uniqueKeysWithValues: MotiveType.allCases.map { ($0, 0.0) }
+            )
+        )
+        var session = try SimulationSession(
+            state: state,
+            itemCatalog: ItemDefinitionCatalog(definitions: []),
+            motiveDecayRates: decayRates,
+            simInteractionDefinitions: [socialDefinition]
+        )
+
+        _ = try session.step(bySeconds: 0)
+
+        #expect(
+            session.state.sim(for: firstSimID)?.activeAction?.offer.targetSimID == thirdSimID
+        )
+    }
+
+    @Test func cancelingASocialActionReleasesItsTargetForAutonomy() throws {
+        let lotID = try #require(LotID("social-lot"))
+        let actorID = try #require(SimID("alice"))
+        let targetID = try #require(SimID("betty"))
+        let interactionID = try #require(InteractionDefinitionID("chat"))
+        let interaction = try InteractionDefinition(
+            id: interactionID,
+            name: "Chat",
+            advertisedBenefits: [
+                MotiveBenefit(motiveType: .social, expectedStrengthPerSecond: 2)
+            ],
+            motiveEffects: [],
+            durationSeconds: 5
+        )
+        let socialDefinition = try ItemDefinition(
+            id: #require(ItemDefinitionID("social")),
+            identity: ItemIdentity(name: "Sim", itemTypes: .sim),
+            signals: [],
+            interactions: [interaction]
+        )
+        let state = try SimulationState(
+            sims: [
+                SimStateData(
+                    id: actorID,
+                    motives: try makeMotiveLevels([.social: 0]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 0, y: 0)
+                ),
+                SimStateData(
+                    id: targetID,
+                    motives: try makeMotiveLevels([.social: 0]),
+                    posture: .standing,
+                    currentLotID: lotID,
+                    position: GridPosition(x: 1, y: 0)
+                ),
+            ],
+            households: [],
+            lots: [try LotState(id: lotID, bounds: GridSize(width: 4, height: 3), placedItems: [])]
+        )
+        let decayRates = try MotiveDecayRates(
+            ratesPerSecond: Dictionary(
+                uniqueKeysWithValues: MotiveType.allCases.map { ($0, 0.0) }
+            )
+        )
+        var session = try SimulationSession(
+            state: state,
+            itemCatalog: ItemDefinitionCatalog(definitions: []),
+            motiveDecayRates: decayRates,
+            simInteractionDefinitions: [socialDefinition]
+        )
+
+        _ = try session.step(
+            bySeconds: 0,
+            commands: [
+                .startSimInteraction(
+                    simID: actorID,
+                    targetSimID: targetID,
+                    interactionDefinitionID: interactionID
+                )
+            ]
+        )
+        #expect(session.state.sim(for: actorID)?.activeAction?.status == .running)
+        #expect(session.state.sim(for: targetID)?.activeAction == nil)
+
+        _ = try session.step(bySeconds: 0, commands: [.cancelInteraction(simID: actorID)])
+
+        #expect(session.state.sim(for: actorID)?.activeAction == nil)
+        #expect(session.state.sim(for: targetID)?.activeAction?.initiator == .autonomy)
+        #expect(session.state.sim(for: targetID)?.activeAction?.offer.targetSimID == actorID)
     }
 
     @Test func simulationSessionReservesItemCapacityAndRollsBackInvalidCommands() throws {
@@ -827,12 +1241,13 @@ struct PublicMotiveAPITests {
         #expect(
             session.state.sim(for: secondSimID)?.activeAction?.initiator == .autonomy
         )
-        #expect(cancellation.events.contains {
-            if case .actionChanged(simID: firstSimID, action: let action) = $0 {
-                return action.status == .interrupted(.cancelled)
-            }
-            return false
-        })
+        #expect(
+            cancellation.events.contains {
+                if case .actionChanged(simID: firstSimID, action: let action) = $0 {
+                    return action.status == .interrupted(.cancelled)
+                }
+                return false
+            })
 
         let beforeInvalidCommand = session.state
         #expect(throws: SimulationSessionError.noActiveInteraction(firstSimID)) {
@@ -964,12 +1379,13 @@ struct PublicMotiveAPITests {
         let result = InteractionEligibilitySystem.evaluate(offer, actor: actor, item: item)
 
         #expect(!result.isEligible)
-        #expect(result.reasons == [
-            .actorUnavailable,
-            .postureMismatch(required: .sitting, actual: .standing),
-            .itemUnavailable,
-            .itemAtCapacity(capacity: 2, occupancy: 2),
-        ])
+        #expect(
+            result.reasons == [
+                .actorUnavailable,
+                .postureMismatch(required: .sitting, actual: .standing),
+                .itemUnavailable,
+                .itemAtCapacity(capacity: 2, occupancy: 2),
+            ])
     }
 
     @Test func missingEligibilitySnapshotsAreReported() throws {
@@ -986,16 +1402,18 @@ struct PublicMotiveAPITests {
         let zeroCapacity = try makeItemSnapshot(isAvailable: true, capacity: 0, occupancy: 0)
         let overCapacity = try makeItemSnapshot(isAvailable: true, capacity: 1, occupancy: 2)
 
-        #expect(InteractionEligibilitySystem.evaluate(
-            offer,
-            actor: actor,
-            item: zeroCapacity
-        ).reasons == [.itemAtCapacity(capacity: 0, occupancy: 0)])
-        #expect(InteractionEligibilitySystem.evaluate(
-            offer,
-            actor: actor,
-            item: overCapacity
-        ).reasons == [.itemAtCapacity(capacity: 1, occupancy: 2)])
+        #expect(
+            InteractionEligibilitySystem.evaluate(
+                offer,
+                actor: actor,
+                item: zeroCapacity
+            ).reasons == [.itemAtCapacity(capacity: 0, occupancy: 0)])
+        #expect(
+            InteractionEligibilitySystem.evaluate(
+                offer,
+                actor: actor,
+                item: overCapacity
+            ).reasons == [.itemAtCapacity(capacity: 1, occupancy: 2)])
     }
 
     @Test func itemEligibilitySnapshotsRejectNegativeCounts() throws {
@@ -1033,12 +1451,13 @@ struct PublicMotiveAPITests {
 
         let result = InteractionEligibilitySystem.evaluate(offer, actor: actor, item: item)
 
-        #expect(result.reasons == [
-            .itemSnapshotMismatch(
-                expected: expectedItemID,
-                actual: differentItemID
-            )
-        ])
+        #expect(
+            result.reasons == [
+                .itemSnapshotMismatch(
+                    expected: expectedItemID,
+                    actual: differentItemID
+                )
+            ])
     }
 
     @Test func autonomyScoresAdvertisedBenefitsByCurrentMotiveUrgency() throws {
@@ -1106,13 +1525,14 @@ struct PublicMotiveAPITests {
             for: motives
         )
 
-        #expect(ranking.rankedOffers.map(\.offer) == [
-            earlierID,
-            laterID,
-            higherItemID,
-            zeroScore,
-            negativeScore,
-        ])
+        #expect(
+            ranking.rankedOffers.map(\.offer) == [
+                earlierID,
+                laterID,
+                higherItemID,
+                zeroScore,
+                negativeScore,
+            ])
         #expect(ranking.selectedOffer?.offer == earlierID)
 
         let noUsefulOffers = try AutonomyScoringSystem.rank(

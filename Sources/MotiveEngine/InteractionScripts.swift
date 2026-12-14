@@ -24,7 +24,7 @@ public struct InteractionScript: Equatable, Sendable {
     public init(source: String, using frontend: any Frontend = RobustaFrontend()) throws {
         let instructions = try RobustaCompiler.validatedInstructions(source, using: frontend)
         for instruction in instructions {
-            if case let .module(name, _) = instruction, name == Self.effectModuleName {
+            if case .module(let name, _) = instruction, name == Self.effectModuleName {
                 throw InteractionScriptError.reservedModule(name)
             }
         }
@@ -38,7 +38,8 @@ public struct InteractionScript: Equatable, Sendable {
             for block in nestedBlocks(of: instruction) {
                 try validateEffectCalls(in: block)
             }
-            guard case let .call(name, argumentCount) = instruction, name == fulfillFunctionName else {
+            guard case .call(let name, let argumentCount) = instruction, name == fulfillFunctionName
+            else {
                 continue
             }
             guard argumentCount == 2 else {
@@ -63,7 +64,7 @@ public struct InteractionScript: Equatable, Sendable {
         guard callIndex >= 2, let motive = literal(instructions[callIndex - 2]) else {
             return
         }
-        guard case let .string(motiveName) = motive, case let .number(value) = strength else {
+        guard case .string(let motiveName) = motive, case .number(let value) = strength else {
             throw InteractionScriptError.invalidEffectArguments
         }
         guard let motiveType = MotiveType(rawValue: motiveName) else {
@@ -76,10 +77,10 @@ public struct InteractionScript: Equatable, Sendable {
 
     private static func literal(_ instruction: Instruction) -> HostValue? {
         switch instruction {
-        case let .pushNumber(value): .number(value)
-        case let .pushBoolean(value): .boolean(value)
-        case let .pushTrilean(value): .trilean(value)
-        case let .pushString(value): .string(value)
+        case .pushNumber(let value): .number(value)
+        case .pushBoolean(let value): .boolean(value)
+        case .pushTrilean(let value): .trilean(value)
+        case .pushString(let value): .string(value)
         case .pushNone: HostValue.none
         default: nil
         }
@@ -87,15 +88,15 @@ public struct InteractionScript: Equatable, Sendable {
 
     private static func nestedBlocks(of instruction: Instruction) -> [[Instruction]] {
         switch instruction {
-        case let .conditional(condition, then, otherwise):
+        case .conditional(let condition, let then, let otherwise):
             [condition, then, otherwise]
-        case let .loop(condition, body):
+        case .loop(let condition, let body):
             [condition, body]
-        case let .match(expression, cases):
+        case .match(let expression, let cases):
             [expression] + cases.map(\.1)
-        case let .attempt(body, _, handler):
+        case .attempt(let body, _, let handler):
             [body, handler]
-        case let .function(_, _, body), let .module(_, body), let .stateDeclaration(_, body):
+        case .function(_, _, let body), .module(_, let body), .stateDeclaration(_, let body):
             [body]
         default:
             []
@@ -122,6 +123,8 @@ public enum InteractionScriptFailure: Error, Equatable, Sendable {
 /// - `item.id` and `item.definition` are the offer's instance and definition IDs.
 /// - `interaction.id` and `interaction.name` are strings, and
 ///   `interaction.duration` is the duration in seconds.
+/// - `target.id`, `target.posture`, and `target.<motive>` are available for
+///   Sim-targeted interactions.
 public struct InteractionScriptInput: Sendable {
     /// The Sim the interaction is evaluated for.
     public let sim: SimStateData
@@ -129,10 +132,14 @@ public struct InteractionScriptInput: Sendable {
     /// The interaction candidate being evaluated.
     public let offer: InteractionOffer
 
+    /// The target Sim for a Sim-targeted interaction, if present.
+    public let targetSim: SimStateData?
+
     /// Creates script input for one Sim and offer.
-    public init(sim: SimStateData, offer: InteractionOffer) {
+    public init(sim: SimStateData, offer: InteractionOffer, targetSim: SimStateData? = nil) {
         self.sim = sim
         self.offer = offer
+        self.targetSim = targetSim
     }
 
     var hostValues: [String: HostValue] {
@@ -147,6 +154,15 @@ public struct InteractionScriptInput: Sendable {
         ]
         for motiveType in MotiveType.allCases {
             values["sim.\(motiveType.rawValue)"] = .number(sim.motives.level(for: motiveType))
+        }
+        if let targetSim {
+            values["target.id"] = .string(targetSim.id.rawValue)
+            values["target.posture"] = .string(targetSim.posture.rawValue)
+            for motiveType in MotiveType.allCases {
+                values["target.\(motiveType.rawValue)"] = .number(
+                    targetSim.motives.level(for: motiveType)
+                )
+            }
         }
         return values
     }
@@ -200,8 +216,8 @@ public enum InteractionScriptSystem {
 
         let effects = try interpreter.hostCalls.map { call in
             guard call.arguments.count == 2,
-                  case let .string(motiveName) = call.arguments[0],
-                  case let .number(strength) = call.arguments[1]
+                case .string(let motiveName) = call.arguments[0],
+                case .number(let strength) = call.arguments[1]
             else {
                 throw InteractionScriptError.invalidEffectArguments
             }
