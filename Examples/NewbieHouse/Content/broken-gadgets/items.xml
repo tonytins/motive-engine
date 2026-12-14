@@ -1,0 +1,28 @@
+<items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack-items.xsd">
+  <item id="haunted-radio" name="Haunted Radio">
+    <modifiers><modifier>recreation</modifier></modifiers>
+    <interactions>
+      <interaction id="listen" name="Listen to the Radio" duration="20" script="broken">
+        <advertises><motive name="fun" rate="3"/></advertises>
+        <effects><motive name="fun" rate="1"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="cursed-lamp" name="Cursed Lamp">
+    <modifiers/>
+    <interactions>
+      <interaction id="admire" name="Admire the Lamp" duration="20" script="broken">
+        <advertises><motive name="energy" rate="3"/></advertises>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="glitchy-toaster" name="Glitchy Toaster">
+    <modifiers><modifier>appliance</modifier></modifiers>
+    <interactions>
+      <interaction id="toast" name="Make Toast" duration="20" script="broken">
+        <advertises><motive name="hunger" rate="4"/></advertises>
+      </interaction>
+    </interactions>
+  </item>
+</items>

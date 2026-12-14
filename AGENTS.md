@@ -21,7 +21,7 @@ show it. Read this file first, then `docs/`.
 | [docs/modding.md](./docs/modding.md) | The content-pack format as modders see it; keep it true when formats change |
 | [Sources/MotiveEngine/VM/README.md](./Sources/MotiveEngine/VM/README.md) | The Robusta language and its host boundary |
 | [.agents/skills/swift-guidelines/SKILL.md](./.agents/skills/swift-guidelines/SKILL.md) | Swift style: naming, documentation, control flow, extensions, tests |
-| `schema/` | JSON schemas for content files, with examples decoded by tests |
+| `schema/` | Content schemas and examples decoded by tests |
 | [REVIEW.md](./REVIEW.md) | Checks to make when reviewing a change |
 
 Read the guide for the work at hand rather than every project document:
@@ -53,7 +53,7 @@ Tests/
   MotiveEngineSWAFTests/     SWAF suites
 Examples/NewbieHouse/        runnable example: two Sims on a lot from lot.json
 Benchmarks/                  performance budgets (see the scorecard)
-schema/                      content-file JSON schemas
+schema/                      content-file schemas
 docs/                        architecture, roadmap, scorecard, guides
 Stash/                       reference material only; never an implementation contract
 ```
@@ -283,8 +283,8 @@ roadmap and scorecard, not in chat.
 Content files are a public contract with modders.
 
 - When the item decoder gains a field (`ItemContentFile.swift`), add it to
-  `schema/pack-items.json`, its example, and [docs/modding.md](./docs/modding.md)
-  in the same change. The same goes for `pack.json`, `lot.json`, and `swaf.json`.
+  `schema/pack-items.xsd`, its example, and [docs/modding.md](./docs/modding.md)
+  in the same change. The same goes for `pack.xml`, `lot.xml`, and `swaf.xml`.
 - Optional new fields keep existing packs loading. A change that existing
   packs can't load is a new pack format `version`: raise
   `ContentPackManifest.supportedVersions` deliberately and say so.

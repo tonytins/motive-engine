@@ -7,24 +7,32 @@ private func manifest(
     dependencies: [String] = [],
     overrides: [String] = []
 ) -> String {
-    let dependencyList = dependencies.map { #""\#($0)""# }.joined(separator: ",")
-    let overrideList = overrides.map { #""\#($0)""# }.joined(separator: ",")
-    return #"""
-    {"id": "\#(id)", "name": "\#(id) pack", "version": 1,
-     "dependencies": [\#(dependencyList)], "overrides": [\#(overrideList)]}
-    """#
+    let dependencyElements = dependencies.map { #"<pack id="\#($0)"/>"# }.joined()
+    let overrideElements = overrides.map { #"<item id="\#($0)"/>"# }.joined()
+    return """
+    <pack id="\(id)" name="\(id) pack" version="1">
+      <dependencies>\(dependencyElements)</dependencies>
+      <overrides>\(overrideElements)</overrides>
+    </pack>
+    """
 }
 
 /// One item with a single interaction restoring `motive`.
 private func items(_ entries: [(id: String, motive: String)]) -> String {
     let items = entries.map { entry in
-        #"""
-        {"id": "\#(entry.id)", "name": "\#(entry.id)", "modifiers": ["appliance"],
-         "interactions": [{"id": "use", "name": "Use", "duration": 10,
-                           "advertises": {"\#(entry.motive)": 2}, "effects": {"\#(entry.motive)": 2}}]}
-        """#
+        """
+        <item id="\(entry.id)" name="\(entry.id)">
+          <modifiers><modifier>appliance</modifier></modifiers>
+          <interactions>
+            <interaction id="use" name="Use" duration="10">
+              <advertises><motive name="\(entry.motive)" rate="2"/></advertises>
+              <effects><motive name="\(entry.motive)" rate="2"/></effects>
+            </interaction>
+          </interactions>
+        </item>
+        """
     }
-    return #"{"items": [\#(items.joined(separator: ","))]}"#
+    return "<items>\(items.joined())</items>"
 }
 
 private func pack(_ files: [String: String]) throws -> ContentPack {
@@ -49,8 +57,8 @@ struct ContentPackTests {
     }
 
     @Test func manifestsDecodeWithDefaults() throws {
-        let decoded = try ContentPackManifest(jsonData: Data(
-            #"{"id": "base", "name": "Base Game", "version": 1}"#.utf8
+        let decoded = try ContentPackManifest(xmlData: Data(
+            #"<pack id="base" name="Base Game" version="1"/>"#.utf8
         ))
 
         #expect(decoded.id == (try packID("base")))
@@ -63,8 +71,8 @@ struct ContentPackTests {
         #expect(throws: ContentPackError.unsupportedVersion(base, version: 2)) {
             try ContentPackManifest(id: base, name: "Base", version: 2)
         }
-        #expect(throws: DecodingError.self) {
-            try ContentPackManifest(jsonData: Data(#"{"id": "base", "name": "Base", "version": "1.0"}"#.utf8))
+        #expect(throws: Error.self) {
+            try ContentPackManifest(xmlData: Data(#"<pack id="base" name="Base" version="one"/>"#.utf8))
         }
         #expect(throws: ContentPackError.self) {
             try ContentPackManifest(id: base, name: "", version: 1)
@@ -83,17 +91,48 @@ struct ContentPackTests {
         }
     }
 
+    @Test func manifestsRejectUnknownXMLFieldsAndExternalEntities() throws {
+        #expect(throws: Error.self) {
+            try ContentPackManifest(xmlData: Data(
+                #"<pack id="base" name="Base" version="1" surprise="true"/>"#.utf8
+            ))
+        }
+        #expect(throws: Error.self) {
+            try ContentPackManifest(xmlData: Data(
+                #"""
+                <!DOCTYPE pack [<!ENTITY outside SYSTEM "file:///etc/passwd">]>
+                <pack id="base" name="&outside;" version="1"/>
+                """#.utf8
+            ))
+        }
+        #expect(throws: Error.self) {
+            try ContentPackManifest(xmlData: Data(
+                #"""
+                <!DOCTYPE pack [<!ENTITY label "Base">]>
+                <pack id="base" name="&label;" version="1"/>
+                """#.utf8
+            ))
+        }
+    }
+
     // MARK: Loading
 
     @Test func packsLoadManifestItemsAndScripts() throws {
         let loaded = try pack([
-            "pack.json": manifest("base"),
-            "items.json": #"""
-            {"items": [{"id": "fridge", "name": "Fridge", "modifiers": ["appliance"], "capacity": 2,
-              "signals": {"fun": 0.5},
-              "interactions": [{"id": "eat", "name": "Eat", "duration": 20, "posture": "standing",
-                                "advertises": {"hunger": 2}, "script": "eat"}]}]}
-            """#,
+            "pack.xml": manifest("base"),
+            "items.xml": """
+            <items>
+              <item id="fridge" name="Fridge" capacity="2">
+                <modifiers><modifier>appliance</modifier></modifiers>
+                <signals><motive name="fun" rate="0.5"/></signals>
+                <interactions>
+                  <interaction id="eat" name="Eat" duration="20" posture="standing" script="eat">
+                    <advertises><motive name="hunger" rate="2"/></advertises>
+                  </interaction>
+                </interactions>
+              </item>
+            </items>
+            """,
             "scripts/eat.rob": """
             state default
                 func stateEntry()
@@ -116,21 +155,46 @@ struct ContentPackTests {
     }
 
     @Test func packsWithoutItemsLoadEmpty() throws {
-        #expect(try pack(["pack.json": manifest("empty")]).definitions.isEmpty)
+        #expect(try pack(["pack.xml": manifest("empty")]).definitions.isEmpty)
+    }
+
+    @Test func itemFilesRejectDuplicateMotiveRates() throws {
+        let files = [
+            "pack.xml": manifest("base"),
+            "items.xml": """
+            <items>
+              <item id="lamp" name="Lamp">
+                <modifiers/>
+                <signals>
+                  <motive name="fun" rate="1"/>
+                  <motive name="fun" rate="2"/>
+                </signals>
+              </item>
+            </items>
+            """,
+        ]
+
+        do {
+            _ = try pack(files)
+            Issue.record("Expected duplicate motive rates to fail")
+        } catch let ContentPackError.invalidFile(_, path, reason) {
+            #expect(path == "items.xml")
+            #expect(reason.contains("more than one"))
+        }
     }
 
     @Test(arguments: [
-        ([:], "pack.json"),
-        (["pack.json": "{"], "pack.json"),
-        (["items.json": "{"], "items.json"),
-        (["items.json": items([("fridge", "thirst")])], "items.json"),
-        (["items.json": #"{"items": [{"id": "x", "name": "X", "modifiers": [], "interactions": [{"id": "a", "name": "A", "duration": 1, "script": "missing"}]}]}"#], "scripts/missing.rob"),
-        (["items.json": #"{"items": [{"id": "x", "name": "X", "modifiers": [], "interactions": [{"id": "a", "name": "A", "duration": 1, "script": "bad"}]}]}"#, "scripts/bad.rob": "state default"], "scripts/bad.rob"),
+        ([:], "pack.xml"),
+        (["pack.xml": "<pack"], "pack.xml"),
+        (["items.xml": "<items"], "items.xml"),
+        (["items.xml": items([("fridge", "thirst")])], "items.xml"),
+        (["items.xml": #"<items><item id="x" name="X"><modifiers/><interactions><interaction id="a" name="A" duration="1" script="missing"/></interactions></item></items>"#], "scripts/missing.rob"),
+        (["items.xml": #"<items><item id="x" name="X"><modifiers/><interactions><interaction id="a" name="A" duration="1" script="bad"/></interactions></item></items>"#, "scripts/bad.rob": "state default"], "scripts/bad.rob"),
     ])
     func invalidFilesAreReportedWithTheirPath(files: [String: String], expectedPath: String) throws {
         var allFiles = files
-        if allFiles["pack.json"] == nil, expectedPath != "pack.json" {
-            allFiles["pack.json"] = manifest("base")
+        if allFiles["pack.xml"] == nil, expectedPath != "pack.xml" {
+            allFiles["pack.xml"] = manifest("base")
         }
 
         do {
@@ -141,7 +205,7 @@ struct ContentPackTests {
         }
     }
 
-    @Test(arguments: ["/etc/passwd", "../outside.json", "scripts/../../x", "a//b", "./pack.json", #"scripts\eat.rob"#, ""])
+    @Test(arguments: ["/etc/passwd", "../outside.xml", "scripts/../../x", "a//b", "./pack.xml", #"scripts\eat.rob"#, ""])
     func directorySourcesRejectPathsOutsideThePack(path: String) {
         let source = DirectoryContentSource(directory: FileManager.default.temporaryDirectory)
 
@@ -158,31 +222,24 @@ struct ContentPackTests {
             withIntermediateDirectories: true
         )
         defer { try? FileManager.default.removeItem(at: folder) }
-        try Data(manifest("base").utf8).write(to: folder.appendingPathComponent("pack.json"))
-        try Data(items([("fridge", "hunger")]).utf8).write(to: folder.appendingPathComponent("items.json"))
+        try Data(manifest("base").utf8).write(to: folder.appendingPathComponent("pack.xml"))
+        try Data(items([("fridge", "hunger")]).utf8).write(to: folder.appendingPathComponent("items.xml"))
 
         let source = DirectoryContentSource(directory: folder)
         let loaded = try ContentPack(loadingFrom: source)
 
         #expect(loaded.definitions.map(\.id) == [try id("fridge")])
-        #expect(try source.data(atPath: "swaf.json") == nil)
+        #expect(try source.data(atPath: "swaf.xml") == nil)
     }
 
     @Test func schemaExamplesLoadAndCompose() throws {
-        let schemaFolder = URL(fileURLWithPath: #filePath)
+        let examplesFolder = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
-            .appendingPathComponent("../../schema")
-        func example(_ name: String) throws -> String {
-            let schema = try JSONSerialization.jsonObject(
-                with: Data(contentsOf: schemaFolder.appendingPathComponent(name))
-            ) as? [String: Any]
-            let first = try #require((schema?["examples"] as? [Any])?.first)
-            return String(decoding: try JSONSerialization.data(withJSONObject: first), as: UTF8.self)
-        }
-        let base = try pack(["pack.json": manifest("base"), "items.json": items([("fridge", "hunger")])])
+            .appendingPathComponent("../../schema/examples")
+        let base = try pack(["pack.xml": manifest("base"), "items.xml": items([("fridge", "hunger")])])
         let mod = try pack([
-            "pack.json": try example("pack.json"),
-            "items.json": try example("pack-items.json"),
+            "pack.xml": try String(contentsOf: examplesFolder.appendingPathComponent("pack.xml"), encoding: .utf8),
+            "items.xml": try String(contentsOf: examplesFolder.appendingPathComponent("items.xml"), encoding: .utf8),
             "scripts/feast.rob": """
             state default
                 func stateEntry()
@@ -250,31 +307,32 @@ struct ContentPackTests {
             .appendingPathComponent("../..")
             .standardizedFileURL
         let schemaBase = "https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/"
-        let schemaNames = ["pack.json": "pack.json", "items.json": "pack-items.json", "lot.json": "lot.json"]
+        let schemaNames = ["pack.xml": "pack.xsd", "items.xml": "pack-items.xsd"]
         let files = try #require(FileManager.default.enumerator(
-            at: repository.appendingPathComponent("Examples/NewbieHouse"),
+            at: repository.appendingPathComponent("Examples/NewbieHouse/Content"),
             includingPropertiesForKeys: nil
-        )).compactMap { $0 as? URL }.filter { $0.pathExtension == "json" }
+        )).compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }
 
-        #expect(files.count == 7)
+        #expect(files.count == 6)
         for file in files {
             let schemaName = try #require(schemaNames[file.lastPathComponent], "\(file.path)")
-            let document = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
-            let schema = try #require(JSONSerialization.jsonObject(
-                with: Data(contentsOf: repository.appendingPathComponent("schema/\(schemaName)"))
-            ) as? [String: Any])
+            let document = try String(contentsOf: file, encoding: .utf8)
+            let schema = try String(
+                contentsOf: repository.appendingPathComponent("schema/\(schemaName)"),
+                encoding: .utf8
+            )
 
-            #expect(document["$schema"] as? String == schemaBase + schemaName, "\(file.path)")
-            #expect(schema["$id"] as? String == schemaBase + schemaName, "\(schemaName)")
+            #expect(document.contains("xsi:noNamespaceSchemaLocation=\"\(schemaBase + schemaName)\""), "\(file.path)")
+            #expect(schema.contains("<xs:schema"), "\(schemaName)")
         }
     }
 
     // MARK: Composition
 
     @Test func compositionQualifiesIDsAndOrdersDependenciesFirst() throws {
-        let mod = try pack(["pack.json": manifest("mod", dependencies: ["base"]), "items.json": items([("lamp", "fun")])])
-        let base = try pack(["pack.json": manifest("base"), "items.json": items([("fridge", "hunger")])])
-        let extra = try pack(["pack.json": manifest("extra")])
+        let mod = try pack(["pack.xml": manifest("mod", dependencies: ["base"]), "items.xml": items([("lamp", "fun")])])
+        let base = try pack(["pack.xml": manifest("base"), "items.xml": items([("fridge", "hunger")])])
+        let extra = try pack(["pack.xml": manifest("extra")])
 
         let composition = try ContentComposer.compose([mod, extra, base])
 
@@ -285,10 +343,10 @@ struct ContentPackTests {
     }
 
     @Test func compositionRejectsBrokenPackSets() throws {
-        let base = try pack(["pack.json": manifest("base")])
-        let mod = try pack(["pack.json": manifest("mod", dependencies: ["base"])])
-        let loopA = try pack(["pack.json": manifest("a", dependencies: ["b"])])
-        let loopB = try pack(["pack.json": manifest("b", dependencies: ["a"])])
+        let base = try pack(["pack.xml": manifest("base")])
+        let mod = try pack(["pack.xml": manifest("mod", dependencies: ["base"])])
+        let loopA = try pack(["pack.xml": manifest("a", dependencies: ["b"])])
+        let loopB = try pack(["pack.xml": manifest("b", dependencies: ["a"])])
 
         #expect(throws: ContentPackError.duplicatePack(try packID("base"))) {
             try ContentComposer.compose([base, base])
@@ -302,10 +360,10 @@ struct ContentPackTests {
     }
 
     @Test func declaredOverridesReplaceDependencyContent() throws {
-        let base = try pack(["pack.json": manifest("base"), "items.json": items([("fridge", "hunger")])])
+        let base = try pack(["pack.xml": manifest("base"), "items.xml": items([("fridge", "hunger")])])
         let mod = try pack([
-            "pack.json": manifest("mod", dependencies: ["base"], overrides: ["base:fridge"]),
-            "items.json": items([("base:fridge", "fun")]),
+            "pack.xml": manifest("mod", dependencies: ["base"], overrides: ["base:fridge"]),
+            "items.xml": items([("base:fridge", "fun")]),
         ])
 
         let composition = try ContentComposer.compose([base, mod])
@@ -316,22 +374,22 @@ struct ContentPackTests {
     }
 
     @Test func invalidOverridesAreRejected() throws {
-        let base = try pack(["pack.json": manifest("base"), "items.json": items([("fridge", "hunger")])])
-        let other = try pack(["pack.json": manifest("other"), "items.json": items([("sofa", "energy")])])
+        let base = try pack(["pack.xml": manifest("base"), "items.xml": items([("fridge", "hunger")])])
+        let other = try pack(["pack.xml": manifest("other"), "items.xml": items([("sofa", "energy")])])
         let undeclared = try pack([
-            "pack.json": manifest("mod", dependencies: ["base"]),
-            "items.json": items([("base:fridge", "fun")]),
+            "pack.xml": manifest("mod", dependencies: ["base"]),
+            "items.xml": items([("base:fridge", "fun")]),
         ])
         let notDependency = try pack([
-            "pack.json": manifest("mod", dependencies: ["base"], overrides: ["other:sofa"]),
-            "items.json": items([("other:sofa", "fun")]),
+            "pack.xml": manifest("mod", dependencies: ["base"], overrides: ["other:sofa"]),
+            "items.xml": items([("other:sofa", "fun")]),
         ])
         let missingTarget = try pack([
-            "pack.json": manifest("mod", dependencies: ["base"], overrides: ["base:oven"]),
-            "items.json": items([("base:oven", "fun")]),
+            "pack.xml": manifest("mod", dependencies: ["base"], overrides: ["base:oven"]),
+            "items.xml": items([("base:oven", "fun")]),
         ])
-        let neverDefined = try pack(["pack.json": manifest("mod", dependencies: ["base"], overrides: ["base:fridge"])])
-        let malformed = try pack(["pack.json": manifest("mod"), "items.json": items([(":lamp", "fun")])])
+        let neverDefined = try pack(["pack.xml": manifest("mod", dependencies: ["base"], overrides: ["base:fridge"])])
+        let malformed = try pack(["pack.xml": manifest("mod"), "items.xml": items([(":lamp", "fun")])])
         let mod = try packID("mod")
 
         #expect(throws: ContentPackError.invalidOverride(mod, definitionID: try id("base:fridge"))) {
@@ -352,14 +410,14 @@ struct ContentPackTests {
     }
 
     @Test func competingOverridesUseTheLatestPackAndReportTheConflict() throws {
-        let base = try pack(["pack.json": manifest("base"), "items.json": items([("fridge", "hunger")])])
+        let base = try pack(["pack.xml": manifest("base"), "items.xml": items([("fridge", "hunger")])])
         let first = try pack([
-            "pack.json": manifest("first", dependencies: ["base"], overrides: ["base:fridge"]),
-            "items.json": items([("base:fridge", "fun")]),
+            "pack.xml": manifest("first", dependencies: ["base"], overrides: ["base:fridge"]),
+            "items.xml": items([("base:fridge", "fun")]),
         ])
         let second = try pack([
-            "pack.json": manifest("second", dependencies: ["base"], overrides: ["base:fridge"]),
-            "items.json": items([("base:fridge", "social")]),
+            "pack.xml": manifest("second", dependencies: ["base"], overrides: ["base:fridge"]),
+            "items.xml": items([("base:fridge", "social")]),
         ])
 
         let composition = try ContentComposer.compose([base, first, second])
@@ -373,12 +431,19 @@ struct ContentPackTests {
 
     @Test func composedContentRunsInASession() throws {
         let base = try pack([
-            "pack.json": manifest("base"),
-            "items.json": #"""
-            {"items": [{"id": "fridge", "name": "Fridge", "modifiers": ["appliance"],
-              "interactions": [{"id": "eat", "name": "Eat", "duration": 10,
-                                "advertises": {"hunger": 2}, "script": "eat"}]}]}
-            """#,
+            "pack.xml": manifest("base"),
+            "items.xml": """
+            <items>
+              <item id="fridge" name="Fridge">
+                <modifiers><modifier>appliance</modifier></modifiers>
+                <interactions>
+                  <interaction id="eat" name="Eat" duration="10" script="eat">
+                    <advertises><motive name="hunger" rate="2"/></advertises>
+                  </interaction>
+                </interactions>
+              </item>
+            </items>
+            """,
             "scripts/eat.rob": """
             state default
                 func stateEntry()

@@ -1,0 +1,3 @@
+<pack xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.xsd"
+      id="base" name="Newbie House Base Content" version="1"/>

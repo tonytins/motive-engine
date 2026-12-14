@@ -1,4 +1,4 @@
-// Hungrier Sims eat faster. The written effects in items.json are the fallback.
+// Hungrier Sims eat faster. The written effects in items.xml are the fallback.
 state default
     func stateEntry()
         if sim.hunger < 30

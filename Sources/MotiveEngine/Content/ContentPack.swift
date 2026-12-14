@@ -6,10 +6,10 @@ import Foundation
 /// them with the pack ID when packs are combined.
 public struct ContentPack: Sendable {
     /// The manifest file name at the root of every pack.
-    public static let manifestPath = "pack.json"
+    public static let manifestPath = "pack.xml"
 
     /// The optional item definitions file.
-    public static let itemsPath = "items.json"
+    public static let itemsPath = "items.xml"
 
     /// The folder that holds Robusta scripts named by interactions.
     public static let scriptsFolder = "scripts"
@@ -46,7 +46,7 @@ public struct ContentPack: Sendable {
         }
         let manifest: ContentPackManifest
         do {
-            manifest = try ContentPackManifest(jsonData: manifestData)
+            manifest = try ContentPackManifest(xmlData: manifestData)
         } catch let error as ContentPackError {
             throw error
         } catch {
@@ -67,7 +67,7 @@ public struct ContentPack: Sendable {
         }
         let file: ItemContentFile
         do {
-            file = try JSONDecoder().decode(ItemContentFile.self, from: itemsData)
+            file = try ItemContentFile.parse(itemsData)
         } catch {
             throw ContentPackError.invalidFile(packID, path: itemsPath, reason: String(describing: error))
         }

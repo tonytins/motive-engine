@@ -1,0 +1,28 @@
+<items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack-items.xsd">
+  <item id="base:television" name="Big-Screen TV">
+    <modifiers><modifier>recreation</modifier></modifiers>
+    <interactions>
+      <interaction id="watch" name="Watch the Big Screen" duration="20" script="watch">
+        <advertises>
+          <motive name="fun" rate="1.4"/>
+          <motive name="social" rate="0.3"/>
+        </advertises>
+        <effects>
+          <motive name="fun" rate="1.4"/>
+          <motive name="social" rate="0.3"/>
+        </effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="aquarium" name="Aquarium">
+    <modifiers><modifier>ambient</modifier></modifiers>
+    <signals><motive name="fun" rate="0.3"/></signals>
+    <interactions>
+      <interaction id="feed" name="Feed the Fish" duration="10">
+        <advertises><motive name="fun" rate="0.8"/></advertises>
+        <effects><motive name="fun" rate="0.8"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+</items>

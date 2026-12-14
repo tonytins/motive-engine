@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="modifier">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="appliance"/>
+      <xs:enumeration value="bed"/>
+      <xs:enumeration value="shower"/>
+      <xs:enumeration value="toilet"/>
+      <xs:enumeration value="recreation"/>
+      <xs:enumeration value="sim"/>
+      <xs:enumeration value="ambient"/>
+      <xs:enumeration value="chair"/>
+      <xs:enumeration value="skill"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="motiveRates">
+    <xs:sequence>
+      <xs:element name="motive" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="name" type="xs:string" use="required"/>
+          <xs:attribute name="rate" type="xs:double" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="interaction">
+    <xs:sequence>
+      <xs:element name="advertises" type="motiveRates" minOccurs="0"/>
+      <xs:element name="effects" type="motiveRates" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="duration" type="xs:double" use="required"/>
+    <xs:attribute name="posture">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="standing"/>
+          <xs:enumeration value="sitting"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="script" type="xs:string"/>
+  </xs:complexType>
+
+  <xs:complexType name="item">
+    <xs:sequence>
+      <xs:element name="modifiers">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="modifier" type="modifier" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="signals" type="motiveRates" minOccurs="0"/>
+      <xs:element name="interactions" minOccurs="0">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="interaction" type="interaction" minOccurs="0" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="id" type="xs:string" use="required"/>
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="blocking">
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="true"/>
+          <xs:enumeration value="false"/>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="capacity" type="xs:positiveInteger"/>
+  </xs:complexType>
+
+  <xs:element name="items">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="item" type="item" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+      <xs:anyAttribute namespace="http://www.w3.org/2001/XMLSchema-instance" processContents="lax"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

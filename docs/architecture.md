@@ -14,7 +14,7 @@ simulation loop:
   with clamped 0–100 values and pure `MotiveSystem.decay` and
   `MotiveSystem.fulfill` transformations;
 - complete, finite, nonnegative per-second decay-rate tables;
-- item identities, modifiers, and JSON motive-signal decoding;
+- item identities, modifiers, and legacy JSON motive-signal decoding;
 - an optional buff contract with an ambient buff rule;
 - an optional wants and fears (SWAF) extension with tag- and motive-weighted
   rolls, an aspiration bar, and reward points;
@@ -256,8 +256,8 @@ treats them the same way. An unpacked pack is a folder:
 
 ```text
 my-mod/
-  pack.json        manifest (schema/pack.json)
-  items.json       optional item definitions (schema/pack-items.json)
+  pack.xml         manifest (schema/pack.xsd)
+  items.xml        optional item definitions (schema/pack-items.xsd)
   scripts/eat.rob  Robusta scripts named by interactions
 ```
 

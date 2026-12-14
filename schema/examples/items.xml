@@ -1,0 +1,25 @@
+<items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack-items.xsd">
+  <item id="base:fridge" name="Deluxe Fridge">
+    <modifiers><modifier>appliance</modifier></modifiers>
+    <interactions>
+      <interaction id="eat" name="Have a Snack" duration="20">
+        <advertises><motive name="hunger" rate="2"/></advertises>
+        <effects><motive name="hunger" rate="2"/></effects>
+      </interaction>
+      <interaction id="feast" name="Have a Feast" duration="60" script="feast">
+        <advertises>
+          <motive name="hunger" rate="3"/>
+          <motive name="fun" rate="0.5"/>
+        </advertises>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="radio" name="Kitchen Radio">
+    <modifiers>
+      <modifier>ambient</modifier>
+      <modifier>recreation</modifier>
+    </modifiers>
+    <signals><motive name="fun" rate="0.25"/></signals>
+  </item>
+</items>

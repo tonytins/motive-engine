@@ -1,0 +1,6 @@
+<pack xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.xsd"
+      id="newbie-extras" name="Newbie Extras" version="1">
+  <dependencies><pack id="base"/></dependencies>
+  <overrides><item id="base:television"/></overrides>
+</pack>

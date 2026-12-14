@@ -1,0 +1,92 @@
+<items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack-items.xsd">
+  <item id="fridge" name="Fridge">
+    <modifiers><modifier>appliance</modifier></modifiers>
+    <interactions>
+      <interaction id="eat" name="Have a Snack" duration="20" script="eat">
+        <advertises><motive name="hunger" rate="2"/></advertises>
+        <effects><motive name="hunger" rate="2"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="coffee" name="Coffee Maker">
+    <modifiers><modifier>appliance</modifier></modifiers>
+    <interactions>
+      <interaction id="drink" name="Drink Coffee" duration="20">
+        <advertises><motive name="energy" rate="0.8"/></advertises>
+        <effects><motive name="energy" rate="0.8"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="bed" name="Bed">
+    <modifiers><modifier>bed</modifier></modifiers>
+    <interactions>
+      <interaction id="sleep" name="Sleep" duration="20">
+        <advertises><motive name="energy" rate="1.5"/></advertises>
+        <effects><motive name="energy" rate="1.5"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="shower" name="Shower">
+    <modifiers><modifier>shower</modifier></modifiers>
+    <interactions>
+      <interaction id="shower" name="Take a Shower" duration="20">
+        <advertises><motive name="hygiene" rate="2.5"/></advertises>
+        <effects><motive name="hygiene" rate="2.5"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="toilet" name="Toilet">
+    <modifiers><modifier>toilet</modifier></modifiers>
+    <interactions>
+      <interaction id="use" name="Use the Toilet" duration="20">
+        <advertises><motive name="bladder" rate="3"/></advertises>
+        <effects><motive name="bladder" rate="3"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="television" name="Television">
+    <modifiers><modifier>recreation</modifier></modifiers>
+    <interactions>
+      <interaction id="watch" name="Watch TV" duration="20">
+        <advertises>
+          <motive name="fun" rate="1"/>
+          <motive name="social" rate="0.3"/>
+        </advertises>
+        <effects>
+          <motive name="fun" rate="1"/>
+          <motive name="social" rate="0.3"/>
+        </effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="armchair" name="Armchair">
+    <modifiers><modifier>chair</modifier></modifiers>
+    <interactions>
+      <interaction id="sit" name="Sit Down" duration="20">
+        <advertises><motive name="energy" rate="0.4"/></advertises>
+        <effects><motive name="energy" rate="0.4"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="chess-set" name="Chess Set">
+    <modifiers/>
+    <interactions>
+      <interaction id="play" name="Play Chess" duration="20">
+        <advertises><motive name="fun" rate="0.6"/></advertises>
+        <effects><motive name="fun" rate="0.6"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+  <item id="stereo" name="Stereo">
+    <modifiers>
+      <modifier>ambient</modifier>
+      <modifier>recreation</modifier>
+    </modifiers>
+    <signals><motive name="fun" rate="0.6"/></signals>
+  </item>
+  <item id="rare-gem" name="Rare Gem">
+    <modifiers><modifier>ambient</modifier></modifiers>
+    <signals><motive name="energy" rate="0.2"/></signals>
+  </item>
+</items>

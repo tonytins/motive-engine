@@ -20,8 +20,8 @@ A pack is a folder. Only the manifest is required.
 
 ```text
 kitchen-plus/
-  pack.json          the manifest
-  items.json         item definitions (optional)
+  pack.xml           the manifest
+  items.xml          item definitions (optional)
   scripts/
     feast.rob        Robusta scripts used by interactions
 ```
@@ -30,17 +30,15 @@ While you work on a mod, keep it unpacked. The engine reads the folder
 directly, so you can edit a file and reload without repackaging. A packed
 format for distribution is planned.
 
-## The manifest: `pack.json`
+## The manifest: `pack.xml`
 
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.json",
-  "id": "kitchen-plus",
-  "name": "Kitchen Plus",
-  "version": 1,
-  "dependencies": ["base"],
-  "overrides": ["base:fridge"]
-}
+```xml
+<pack xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.xsd"
+      id="kitchen-plus" name="Kitchen Plus" version="1">
+  <dependencies><pack id="base"/></dependencies>
+  <overrides><item id="base:fridge"/></overrides>
+</pack>
 ```
 
 | Field | Required | Meaning |
@@ -51,35 +49,31 @@ format for distribution is planned.
 | `dependencies` | No | Packs that must load before yours. List every pack whose items you use or replace. |
 | `overrides` | No | Items from other packs that you replace. See [Replacing another pack's items](#replacing-another-packs-items). |
 
-The full schema is [`schema/pack.json`](../schema/pack.json).
+The full schema is [`schema/pack.xsd`](../schema/pack.xsd).
 
-**Tip:** start each file with a `"$schema"` line pointing to its schema, as
-above. Editors such as VS Code then check the file as you type and suggest
-fields. Use `schema/pack-items.json` for `items.json` and `schema/lot.json`
-for lot layouts, at the same address. The engine ignores the line.
+The `xsi:noNamespaceSchemaLocation` attribute lets XML editors validate the
+file as you edit it. Use [`schema/pack-items.xsd`](../schema/pack-items.xsd)
+for `items.xml`.
 
-## Items: `items.json`
+## Items: `items.xml`
 
-```json
-{
-  "items": [
-    {
-      "id": "radio",
-      "name": "Kitchen Radio",
-      "modifiers": ["ambient", "recreation"],
-      "signals": { "fun": 0.25 },
-      "interactions": [
-        {
-          "id": "listen",
-          "name": "Listen",
-          "duration": 30,
-          "advertises": { "fun": 1.5 },
-          "effects": { "fun": 1.5 }
-        }
-      ]
-    }
-  ]
-}
+```xml
+<items xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack-items.xsd">
+  <item id="radio" name="Kitchen Radio">
+    <modifiers>
+      <modifier>ambient</modifier>
+      <modifier>recreation</modifier>
+    </modifiers>
+    <signals><motive name="fun" rate="0.25"/></signals>
+    <interactions>
+      <interaction id="listen" name="Listen" duration="30">
+        <advertises><motive name="fun" rate="1.5"/></advertises>
+        <effects><motive name="fun" rate="1.5"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+</items>
 ```
 
 ### Item fields
@@ -121,7 +115,8 @@ negative rates drain it.
 more than it delivers, like a fancy fridge whose food is disappointing, and
 free will still falls for it.
 
-The full schema is [`schema/pack-items.json`](../schema/pack-items.json).
+Motive maps such as `signals`, `advertises`, and `effects` contain one
+`<motive>` element per motive, with its per-second rate in `rate`.
 
 ## Scripts
 
@@ -182,22 +177,23 @@ time a Sim starts the interaction.
 ## Replacing another pack's items
 
 To replace an item, write its full ID, including the other pack's prefix,
-and list it in your manifest. In `pack.json`:
+and list it in your manifest. In `pack.xml`:
 
-```json
-{
-  "id": "kitchen-plus",
-  "name": "Kitchen Plus",
-  "version": 1,
-  "dependencies": ["base"],
-  "overrides": ["base:fridge"]
-}
+```xml
+<pack id="kitchen-plus" name="Kitchen Plus" version="1">
+  <dependencies><pack id="base"/></dependencies>
+  <overrides><item id="base:fridge"/></overrides>
+</pack>
 ```
 
-In `items.json`:
+In `items.xml`:
 
-```json
-{ "items": [ { "id": "base:fridge", "name": "Deluxe Fridge", "modifiers": ["appliance"] } ] }
+```xml
+<items>
+  <item id="base:fridge" name="Deluxe Fridge">
+    <modifiers><modifier>appliance</modifier></modifiers>
+  </item>
+</items>
 ```
 
 The rules:
@@ -207,7 +203,7 @@ The rules:
 - The other pack must be one of your dependencies, directly or through
   another dependency.
 - Every item you list in `overrides` must exist in that pack, and you must
-  define it in your `items.json`.
+  define it in your `items.xml`.
 - Your replacement takes over the whole item, including its interactions.
   Copy anything you want to keep.
 
@@ -253,7 +249,7 @@ loading.
 The engine checks your pack when it loads, before any Sim touches your
 items. These problems are reported with the file they came from:
 
-- a missing or malformed `pack.json` or `items.json`;
+- a missing or malformed `pack.xml` or `items.xml`;
 - an unknown motive name or modifier;
 - a script that is missing, isn't UTF-8 text, or doesn't compile;
 - an `effect.fulfill` call with a written-out motive name that doesn't

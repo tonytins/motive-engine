@@ -1,7 +1,0 @@
-{
-  "$schema": "https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.json",
-  "id": "broken-gadgets",
-  "name": "Broken Gadgets (script health demo)",
-  "version": 1,
-  "dependencies": ["base"]
-}

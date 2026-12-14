@@ -23,7 +23,7 @@ public struct ContentPackID: StringIdentifier {
 
 /// The metadata that describes a content pack.
 ///
-/// A manifest is the `pack.json` file at the root of a pack.
+/// A manifest is the `pack.xml` file at the root of a pack.
 public struct ContentPackManifest: Equatable, Sendable {
     /// The pack format versions this engine can read.
     public static let supportedVersions: ClosedRange<Int> = 1 ... 1
@@ -86,28 +86,65 @@ public struct ContentPackManifest: Equatable, Sendable {
         self.overrides = overrides
     }
 
-    /// Decodes and validates a `pack.json` manifest.
+    /// Parses and validates a `pack.xml` manifest.
     ///
-    /// - Throws: `DecodingError` for malformed JSON or `ContentPackError` for
-    ///   invalid values.
-    public init(jsonData: Data) throws {
-        let payload = try JSONDecoder().decode(ManifestPayload.self, from: jsonData)
+    /// - Throws: An XML parsing error for malformed content, or
+    ///   `ContentPackError` for invalid values.
+    public init(xmlData: Data) throws {
+        let element = try XMLContentDocument.parse(xmlData)
+        guard element.name == "pack" else {
+            throw XMLContentError.unexpectedElement(element.name, parent: "document")
+        }
+        try element.validate(
+            attributes: Set(["id", "name", "version"]).union(XMLContentElement.editorSchemaAttributes),
+            children: ["dependencies", "overrides"]
+        )
+
+        let dependencies: [ContentPackID]
+        if let container = try element.optionalChild("dependencies") {
+            try container.validate(attributes: [], children: ["pack"])
+            dependencies = try container.childElements(named: "pack").map { dependency in
+                try dependency.validate(attributes: ["id"], children: [])
+                return try Self.packID(dependency.requiredAttribute("id"), element: dependency.name)
+            }
+        } else {
+            dependencies = []
+        }
+
+        let overrides: [ItemDefinitionID]
+        if let container = try element.optionalChild("overrides") {
+            try container.validate(attributes: [], children: ["item"])
+            overrides = try container.childElements(named: "item").map { item in
+                try item.validate(attributes: ["id"], children: [])
+                let rawValue = try item.requiredAttribute("id")
+                guard let definitionID = ItemDefinitionID(rawValue) else {
+                    throw XMLContentError.invalidValue(rawValue, element: item.name, attribute: "id")
+                }
+                return definitionID
+            }
+        } else {
+            overrides = []
+        }
+
+        let rawVersion = try element.requiredAttribute("version")
+        guard let version = Int(rawVersion) else {
+            throw XMLContentError.invalidValue(rawVersion, element: element.name, attribute: "version")
+        }
         try self.init(
-            id: payload.id,
-            name: payload.name,
-            version: payload.version,
-            dependencies: payload.dependencies ?? [],
-            overrides: payload.overrides ?? []
+            id: Self.packID(try element.requiredAttribute("id"), element: element.name),
+            name: try element.requiredAttribute("name"),
+            version: version,
+            dependencies: dependencies,
+            overrides: overrides
         )
     }
-}
 
-private struct ManifestPayload: Decodable {
-    let id: ContentPackID
-    let name: String
-    let version: Int
-    let dependencies: [ContentPackID]?
-    let overrides: [ItemDefinitionID]?
+    private static func packID(_ rawValue: String, element: String) throws -> ContentPackID {
+        guard let id = ContentPackID(rawValue) else {
+            throw XMLContentError.invalidValue(rawValue, element: element, attribute: "id")
+        }
+        return id
+    }
 }
 
 extension ItemDefinitionID {

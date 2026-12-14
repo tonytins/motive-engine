@@ -1,0 +1,6 @@
+<pack xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/pack.xsd"
+      id="kitchen-plus" name="Kitchen Plus" version="1">
+  <dependencies><pack id="base"/></dependencies>
+  <overrides><item id="base:fridge"/></overrides>
+</pack>

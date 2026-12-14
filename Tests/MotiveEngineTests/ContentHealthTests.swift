@@ -26,28 +26,33 @@ end
 /// `written` adds written hunger effects to fall back on.
 private func itemsFile(_ entries: [(id: String, script: String, written: Bool)]) -> String {
     let items = entries.map { entry in
-        let effects = entry.written ? #", "effects": {"hunger": 1}"# : ""
-        return #"""
-        {"id": "\#(entry.id)", "name": "\#(entry.id)", "modifiers": ["ambient"],
-         "interactions": [{"id": "eat", "name": "Eat", "duration": 60,
-                           "advertises": {"hunger": 2}\#(effects), "script": "\#(entry.script)"}]}
-        """#
+        let effects = entry.written ? #"<effects><motive name="hunger" rate="1"/></effects>"# : ""
+        return """
+        <item id="\(entry.id)" name="\(entry.id)">
+          <modifiers><modifier>ambient</modifier></modifiers>
+          <interactions>
+            <interaction id="eat" name="Eat" duration="60" script="\(entry.script)">
+              <advertises><motive name="hunger" rate="2"/></advertises>\(effects)
+            </interaction>
+          </interactions>
+        </item>
+        """
     }
-    return #"{"items": [\#(items.joined(separator: ","))]}"#
+    return "<items>\(items.joined())</items>"
 }
 
 private func manifest(_ id: String, dependencies: [String] = []) -> String {
-    let list = dependencies.map { #""\#($0)""# }.joined(separator: ",")
-    return #"{"id": "\#(id)", "name": "\#(id)", "version": 1, "dependencies": [\#(list)]}"#
+    let dependencies = dependencies.map { #"<pack id="\#($0)"/>"# }.joined()
+    return #"<pack id="\#(id)" name="\#(id)" version="1"><dependencies>\#(dependencies)</dependencies></pack>"#
 }
 
 private func loadPack(_ id: String, dependencies: [String] = [], items: String? = nil) throws -> ContentPack {
     var files = [
-        "pack.json": manifest(id, dependencies: dependencies),
+        "pack.xml": manifest(id, dependencies: dependencies),
         "scripts/broken.rob": brokenScript,
         "scripts/moody.rob": moodyScript,
     ]
-    files["items.json"] = items
+    files["items.xml"] = items
     return try ContentPack(loadingFrom: MemorySource(files: files))
 }
 

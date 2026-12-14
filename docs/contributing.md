@@ -44,7 +44,7 @@ every push and pull request to `main`.
 | `Tests/` | Swift Testing suites for each library. |
 | `Examples/NewbieHouse/` | A small program that runs two Sims on a sample lot. |
 | `Benchmarks/` | Performance checks for the workloads in the [scorecard](./scorecard.md). |
-| `schema/` | JSON schemas for content files. |
+| `schema/` | XML schemas for mod files and the legacy JSON item schema. |
 | `docs/` | Architecture, roadmap, modding, and this guide. |
 
 The [architecture overview](./architecture.md) explains how the pieces fit
