@@ -1,5 +1,12 @@
 {
   "skills": {
+    "swift-docc": {
+      "commit": "0022ef6d07caa0e186da815de88dc3997b01c5c5",
+      "computedHash": "656a20f1556e1a7eae972e1ab9b9c6365bcb7747688de5d5eef338129004fd68",
+      "skillPath": "skills/swift-docc/SKILL.md",
+      "source": "tonytins/skills",
+      "sourceType": "github"
+    },
     "swift-guidelines": {
       "commit": "0022ef6d07caa0e186da815de88dc3997b01c5c5",
       "computedHash": "50c5aaf28c428e58ce33ede8396d9d2cb1f2804619359498dbd14a025cca41c0",
