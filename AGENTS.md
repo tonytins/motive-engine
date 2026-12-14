@@ -22,6 +22,17 @@ show it. Read this file first, then `docs/`.
 | [Sources/MotiveEngine/VM/README.md](./Sources/MotiveEngine/VM/README.md) | The Robusta language and its host boundary |
 | [.agents/skills/swift-guidelines/SKILL.md](./.agents/skills/swift-guidelines/SKILL.md) | Swift style: naming, documentation, control flow, extensions, tests |
 | `schema/` | JSON schemas for content files, with examples decoded by tests |
+| [REVIEW.md](./REVIEW.md) | Checks to make when reviewing a change |
+
+Read the guide for the work at hand rather than every project document:
+
+| Working on | Read |
+|---|---|
+| Finding a subsystem or understanding architecture | [docs/architecture.md](./docs/architecture.md), then [REVIEW.md](./REVIEW.md) |
+| Building or verifying a change | [docs/contributing.md](./docs/contributing.md), then [REVIEW.md](./REVIEW.md) |
+| Packs, schemas, mods, or script content | [docs/modding.md](./docs/modding.md), `schema/`, and [REVIEW.md](./REVIEW.md) |
+| Robusta or script integration | [Sources/MotiveEngine/VM/README.md](./Sources/MotiveEngine/VM/README.md), then [REVIEW.md](./REVIEW.md) |
+| Roadmap, release, or documentation status | [docs/ROADMAP.md](./docs/ROADMAP.md) and [docs/scorecard.md](./docs/scorecard.md) |
 
 ## 2. Workspace map
 
@@ -58,6 +69,60 @@ Stash/                       reference material only; never an implementation co
   on values or on the `ContentSource` protocol.
 
 ## 3. Golden rules
+
+### Design Process
+
+- **Iterate.** A first design or name is a draft. Rebuild clumsy parts as
+  understanding improves.
+- **Ask when a decision is open.** Explain the reasoning behind a suggestion.
+  A request that starts a discussion, such as "discuss" or "brainstorm",
+  gets a conversation, not implementation.
+- **Do one thing.** Give each program, function, type, command, or interface
+  one clear purpose. Split separate jobs instead of growing an existing one
+  with unrelated options.
+- **Make the pieces work together.** Prefer clear boundaries, simple inputs
+  and outputs, and composition over monolithic machinery.
+- **Start small and try it.** Build a prototype early. Reuse plain formats
+  and established mechanisms; rebuild clumsy parts when understanding
+  improves.
+- **Keep it simple.** Prefer the shape with fewer parts, assumptions, and
+  special cases when approaches meet the same need. Don't mistake less code
+  for simplicity. Keep complexity when a real requirement needs it.
+- **Say what is uncertain.** Distinguish assumptions, unverified behavior,
+  and behavior that still needs testing.
+
+### Reduce Cognitive Complexity
+
+- Write code so a reader can understand behavior without carrying excessive
+  detail in mind.
+- Keep control flow flat, state transitions visible, and data ownership
+  obvious.
+- Avoid unnecessary nesting, hidden control flow, and abstractions that
+  force readers to reconstruct what happens.
+- Keep necessary complexity visible instead of disguising it behind short,
+  compressed logic or indirection.
+
+### Voice
+
+Trust the reader. Lead with the outcome or decision, explain only what
+matters, and stop.
+
+- State what happened. Don't add padding or repeat the request.
+- Give a remedy only when it isn't obvious and the reader needs it.
+- Explain uncertainty and tradeoffs when they affect a decision.
+- Keep questions for decisions the reader must make.
+- Don't make software or an agent talk about itself.
+
+### Credits
+
+Document software in Motive Engine's own terms. Describe what a system does
+and why it exists without repeatedly naming works that inspired it.
+
+- If another work meaningfully inspired Motive Engine, give it credit once
+  in a dedicated `Credits` section or changelog.
+- Credit directly derived code beside the implementation.
+- Keep comparisons or adaptations separate when they explain a concrete
+  relationship or edge case.
 
 ### Never crash (outranks feature work)
 
@@ -124,6 +189,15 @@ fix a crash before building on top of it.
    and match the surrounding code when they disagree.
 10. **Measure before optimizing.** Benchmark first, and record measurements
     separately from budgets.
+11. **Test failure behavior.** A focused test must trigger a new failure and
+   prove the typed error, state preservation, and intended recovery.
+   Deliberately break the implementation before restoring it to prove a
+   test fails without the change.
+12. **Preserve compatibility.** A change to saves, packs, schemas, protocols,
+   or public APIs must keep old readers safe where possible. Prefer an
+   optional field or other forward-compatible change. If old readers cannot
+   safely read the format, raise a format version deliberately and describe
+   the boundary.
 
 ## 4. Picking work
 
@@ -149,6 +223,17 @@ swift run NewbieHouse                           # if you touched the session, ev
 swift run -c release MotiveEngineBenchmarks     # if you touched a benchmarked or hot path
 grep -rnE 'try!|as!|fatalError|precondition|preconditionFailure' Sources   # must print nothing
 ```
+
+Report verification separately. Passing build or test commands do not prove
+runtime behavior:
+
+- Build and test results show that commands completed.
+- A NewbieHouse run shows that the example started and completed the checked
+  action.
+- A benchmark result shows the measured workload on the checked host.
+- A release archive or platform check is not verified unless it was run.
+- An unchecked desktop, platform, mod, or interaction must be reported as
+  unchecked.
 
 Then bring the docs up to date in the same change:
 
@@ -229,3 +314,10 @@ the summary and the commit message:
 - **Risks outside your task.** Report them; don't fix them quietly in an
   unrelated change. If one is confirmed, add it to the scorecard's known
   issues so it outlives the session.
+
+## 10. Personal Configuration
+
+Keep personal preferences and machine-specific guidance in git-ignored
+`*.local` files or directories, such as `AGENTS.local.md`, rather than in
+shared project instructions. Check for relevant local guidance before
+environment-specific work.

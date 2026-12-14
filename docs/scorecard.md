@@ -19,7 +19,7 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Content packs](#content-packs) | 9 | 0 | 2 | pack format version 1 |
 | [Wants and fears](#wants-and-fears) | 8 | 0 | 1 | |
 | [Reliability](#reliability) | 4 | 1 | 1 | 0 force unwraps, `try!`, `fatalError`, or `precondition` in `Sources/` |
-| [Documentation and schemas](#documentation-and-schemas) | 3 | 0 | 1 | 5 schemas, all with decoded examples |
+| [Documentation and schemas](#documentation-and-schemas) | 4 | 0 | 1 | 5 schemas, all with decoded examples |
 | [Distribution](#distribution) | 3 | 0 | 2 | CI on macOS only |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
@@ -150,6 +150,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.json`, `pack-items.json`), `schemaExampleDecodes` (`swaf.json`), `legacySchemaExamplesDecode` (`items.json`), `schemaExampleDecodesAndBuilds` (`lot.json`); every NewbieHouse file references its schema by `$schema` (`newbieHouseFilesReferenceTheirSchemas`) |
 | DOC-3 | Schemas are checked by a JSON Schema validator | missing | Tests decode examples with the engine only |
 | DOC-4 | Architecture, modding, and contributor guides match the code | done | Reviewed 2026-10-14 |
+| DOC-5 | A Motive Engine-specific review guide and task-oriented contributor rules match the project | done | `REVIEW.md`, `AGENTS.md`, and the task-routing, verification, compatibility, voice, and credits guidance reviewed 2026-12-14 |
 
 ## Distribution
 
