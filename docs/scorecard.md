@@ -146,10 +146,10 @@ number is recorded. Budgets are proposals until a first measurement.
 
 | Id | Target | Status | Evidence |
 |---|---|---|---|
-| DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/` on 2026-10-14; DocC builds both library targets with `--warnings-as-errors` |
+| DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/`; both library targets build DocC catalog pages and tutorials with `--warnings-as-errors`, including compiled snippets |
 | DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` (`schema/examples/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
 | DOC-3 | XML Schemas are checked by a validator in CI | missing | Runtime tests decode examples; `xmllint` validation is manual and isn't in CI |
-| DOC-4 | Architecture, modding, and contributor guides match the code | done | Updated with XML content and DocC workflow on 2026-12-14 |
+| DOC-4 | Architecture, modding, and contributor guides match the code | done | Updated with XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance on 2026-12-14 |
 | DOC-5 | A Motive Engine-specific review guide and task-oriented contributor rules match the project | done | `REVIEW.md`, `AGENTS.md`, and the task-routing, verification, compatibility, voice, and credits guidance reviewed 2026-12-14 |
 
 ## Distribution

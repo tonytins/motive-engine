@@ -5,9 +5,9 @@ I am designing the Motive Engine as an *extremely* modular framework around the 
 The core is needs-driven: Sims have motives that decay, and with free will they choose interactions that best satisfy their most urgent needs. Around that core sit independent pieces, each usable or skippable on its own:
 
 - **Buffs** are passive effects on motives, such as ambient items or a temporary mood. They live in the core but do nothing unless a game adds rules or timed buffs.
-- **Robusta** is an LSL-inspired scripting language. Item interaction scripts read a Sim's state through a typed boundary, and the simulation session runs them when an action starts to decide its motive effects.
+- **Robusta** is a scripting language for item interactions. Scripts read a Sim's state through a typed boundary, and the simulation session runs them when an action starts to decide its motive effects.
 - **Content packs** carry base content, expansions, and mods in one format: a manifest, item definitions, and scripts. Packs declare dependencies, and their IDs are namespaced so mods can only replace content they deliberately override.
-- **Wants and fears (SWAF)** ship as a separate, optional `MotiveEngineSWAF` product. It supports The Sims 2-style wants and fears and The Sims 3-style wishes, and only observes the simulation, so a Sims 1-style game can leave it out entirely.
+- **Wants and fears (SWAF)** ship as a separate, optional `MotiveEngineSWAF` product. It supports want-and-fear boards and wish-style promised entries, and only observes the simulation, so a basic game can leave it out entirely.
 
 In theory, it should be possible run this from the terminal using nothing but an ASCII interface and emojis.
 
@@ -52,3 +52,10 @@ Use the source code and its comments for precise API details. This guide
 is the higher-level explanation of concepts, boundaries, and intended
 usage. Public documentation should stay aligned with the implementation
 as these APIs evolve.
+
+## Credits
+
+Motive Engine draws conceptual inspiration from needs-driven life simulation
+and from the scripting conventions of Linden Scripting Language. The engine
+implements those ideas independently and its APIs, data formats, and content
+language are defined by this project.

@@ -1,9 +1,8 @@
 # Architecture Overview
 
-Motive Engine is intended to provide reusable simulation AI for
-Sims-style life simulation games. It draws inspiration from needs-driven
-autonomy while defining its own rules. The library should remain
-independent of a game's renderer, UI, and presentation.
+Motive Engine is intended to provide reusable simulation AI for needs-driven
+life simulation games. It defines its own rules and should remain independent
+of a game's renderer, UI, and presentation.
 
 ## Current foundations
 
@@ -411,7 +410,7 @@ actions, or free will.
   the bar, as for townies, while reward points still change. What happens at
   a low bar, and what reward points buy, is game policy.
 
-- **Wish mode.** Profile options give Sims 3-style wishes: no fear slots,
+- **Wish mode.** Profile options support promised wishes: no fear slots,
   no aspiration tracking, `requiresPromise` so only locked (promised)
   entries can be fulfilled, and `offerLifetimeSeconds` so `advance` removes
   unpromised entries that reach that age. An expired slot stays empty until

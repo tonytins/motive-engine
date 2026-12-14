@@ -5,11 +5,11 @@ import MotiveEngine
 /// Replace a state's profile whenever the game changes these, for example
 /// when a Sim gains a want slot or a new tag.
 ///
-/// The defaults follow The Sims 2. For Sims 3-style wishes, use no fear
-/// slots, turn off aspiration tracking, require promises, and set an offer
-/// lifetime. Locking an entry then promises it, and the lock limit is the
-/// number of wishes that can be promised at once. A fulfillment buff gives
-/// the Sim a temporary "Fulfilled" effect.
+/// The defaults provide four wants, three fears, and one locked entry.
+/// For wish-style behavior, use no fear slots, turn off aspiration tracking,
+/// require promises, and set an offer lifetime. Locking an entry promises it,
+/// and the lock limit is the number of entries that can be promised at once.
+/// A fulfillment buff gives the Sim a temporary "Fulfilled" effect.
 public struct AspirationProfile: Equatable, Sendable {
     /// Tags that shape which entries are rolled.
     public let tags: Set<SWAFTag>

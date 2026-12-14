@@ -1,0 +1,32 @@
+@Tutorial(time: 20) {
+    @Intro(title: "Run a deterministic simulation") {
+        Construct a session, send commands, and inspect typed step results.
+    }
+
+    @Section(title: "Advance the session") {
+        @ContentAndMedia {
+            A step is a value transformation coordinated by
+            ``SimulationSession``. A thrown error leaves the session unchanged.
+        }
+
+        @Steps {
+            @Step {
+                Add a valid world state and item catalog to the session.
+
+                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+            }
+
+            @Step {
+                Advance elapsed time and include an optional command.
+
+                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+            }
+
+            @Step {
+                Read the resulting snapshot and events.
+
+                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+            }
+        }
+    }
+}

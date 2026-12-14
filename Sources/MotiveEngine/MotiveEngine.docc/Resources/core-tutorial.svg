@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#f4f7fb"/>
+  <rect x="48" y="72" width="160" height="216" rx="16" fill="#dfe8f3"/>
+  <rect x="240" y="72" width="160" height="216" rx="16" fill="#bfd7ef"/>
+  <rect x="432" y="72" width="160" height="216" rx="16" fill="#9ec4e8"/>
+  <path d="M208 180h32M400 180h32" stroke="#245b87" stroke-width="8" stroke-linecap="round"/>
+  <text x="128" y="188" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#24445f">World</text>
+  <text x="320" y="188" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#24445f">Systems</text>
+  <text x="512" y="188" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#24445f">Events</text>
+</svg>

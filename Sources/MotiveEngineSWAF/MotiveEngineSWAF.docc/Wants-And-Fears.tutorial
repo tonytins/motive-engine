@@ -1,0 +1,26 @@
+@Tutorial(time: 15) {
+    @Intro(title: "Add wants and fears") {
+        Keep aspiration data separate from the core simulation and apply it through explicit updates.
+    }
+
+    @Section(title: "Create and roll an aspiration board") {
+        @ContentAndMedia {
+            ``AspirationSystem`` reads motives and simulation events and returns
+            a new state. The game decides when to apply granted session commands.
+        }
+
+        @Steps {
+            @Step {
+                Create an aspiration profile and state.
+
+                @Code(name: "WantsAndFears.swift", file: "wantsAndFears.swift")
+            }
+
+            @Step {
+                Build a catalog and reroll unlocked slots.
+
+                @Code(name: "WantsAndFears.swift", file: "wantsAndFears.swift")
+            }
+        }
+    }
+}

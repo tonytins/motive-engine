@@ -1,6 +1,6 @@
 # Motive Engine roadmap
 
-> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (mod-facing content now uses XML; DocC is configured for both library references; Pages deployment awaits repository setup; estimates unchanged) · **Stage:** pre-alpha
+> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (DocC landing pages and tutorial collections now cover both library products, with compiled snippets and dedicated credits; estimates unchanged) · **Stage:** pre-alpha
 
 Forward-looking: where the engine stands, what blocks the next stage, and
 what comes next. Measured numbers and verified checklists are in the
@@ -162,7 +162,7 @@ Beta needs ranks 1–6 in substance, about 100–200 hours.
 - [x] Timed buffs, such as a "Fulfilled" mood after a wish.
 - [x] Wants and fears (SWAF) as an optional extension.
 - [x] SWAF shipped as the separate `MotiveEngineSWAF` product.
-- [x] Sims 3-style wishes: promises, expiring offers, cancellation.
+- [x] Wish-style promised entries: promises, expiring offers, cancellation.
 - [x] A typed boundary between Robusta and item interactions.
 - [x] Interaction scripts run by the session when actions start.
 - [x] Simulations work with every optional extension absent.
@@ -237,6 +237,7 @@ measurements. The long poles are Yamanote and Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-14 | minor | Added DocC landing pages and tutorial collections for both library products, with compiled snippets and one dedicated credits section. Public comments use project terminology rather than repeated era and work-style comparisons. |
 | 2026-12-14 | minor | Mod-facing pack, item, lot, and SWAF content now use XML. Added a workflow to build both DocC references; GitHub Pages deployment awaits enabling Pages for the repository. Estimates unchanged. |
 | 2026-12-14 | minor | Robusta function calls now use explicit interpreter frames, so the 256-call recursion limit reports a typed error instead of exhausting the host stack. Added nested-call error-unwinding coverage. Estimates unchanged. |
 | 2026-12-14 | minor | Contributor guidance now includes general design-process, cognitive-complexity, voice, and credits rules, plus verification levels and compatibility expectations. Added a Motive Engine-specific review guide. Estimates unchanged. |

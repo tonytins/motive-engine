@@ -1,0 +1,26 @@
+@Tutorial(time: 20) {
+    @Intro(title: "Create item content") {
+        Load an item catalog from an unpacked content pack and inspect its interactions.
+    }
+
+    @Section(title: "Load and compose content") {
+        @ContentAndMedia {
+            Pack loading validates manifests, item definitions, dependencies,
+            overrides, and script health without reading outside the pack folder.
+        }
+
+        @Steps {
+            @Step {
+                Load a directory as a content source.
+
+                @Code(name: "CreatingContent.swift", file: "creatingContent.swift")
+            }
+
+            @Step {
+                Compose the pack and read its item catalog.
+
+                @Code(name: "CreatingContent.swift", file: "creatingContent.swift")
+            }
+        }
+    }
+}

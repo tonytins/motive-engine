@@ -536,7 +536,7 @@ struct AspirationTests {
 
     // MARK: - Fixtures
 
-    /// Sims 3-style wishes: no fears or aspiration bar, four promises, and
+    /// Wish-style behavior: no fears or aspiration bar, four promises, and
     /// offers that expire after ten seconds.
     private func wishProfile() throws -> AspirationProfile {
         try AspirationProfile(

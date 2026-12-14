@@ -1,0 +1,56 @@
+@Tutorial(time: 10) {
+    @Intro(title: "Get started with Motive Engine") {
+        Create a complete motive snapshot and decay it with a validated system.
+    }
+
+    @Section(title: "Create motive state") {
+        @ContentAndMedia {
+            Motives are complete, bounded snapshots. Every motive value starts from
+            a finite input and can only move between 0 and 100.
+        }
+
+        @Steps {
+            @Step {
+                Construct a motive level for every motive in ``MotiveType``.
+
+                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+            }
+
+            @Step {
+                Build a decay table for the same set of motives.
+
+                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+            }
+
+            @Step {
+                Apply the decay transformation over a finite elapsed time.
+
+                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+            }
+        }
+    }
+
+    @Assessments {
+        @MultipleChoice {
+            What range does a motive level support?
+
+            @Choice(isCorrect: true) {
+                0 through 100.
+
+                @Justification(reaction: "That's right!") {
+                    ``MotiveLevels`` rejects missing and non-finite values, then
+                    clamps finite values to this range.
+                }
+            }
+
+            @Choice(isCorrect: false) {
+                0 through 1.
+
+                @Justification(reaction: "Try again!") {
+                    Motive urgency is a separate 0-through-1 value derived from
+                    the 0-through-100 motive level.
+                }
+            }
+        }
+    }
+}
