@@ -1,6 +1,6 @@
 # ``MotiveEngineSWAF``
 
-Add wants, fears, memories, aspiration, promises, and timed fulfillment to a Motive Engine session.
+Add short-term wants, lifetime wants, memories, aspiration, promises, and timed fulfillment to a Motive Engine session.
 
 ## Overview
 
@@ -44,3 +44,16 @@ events, and apply any returned commands in the next step.
 - ``SWAFMemory``
 - ``MemoryID``
 - ``SWAFMemoryError``
+
+### Lifetime Wants
+
+- ``LifetimeWantID``
+- ``LifetimeWantDefinition``
+- ``LifetimeWantState``
+- ``LifetimeWantProgress``
+- ``LifetimeWantSystem``
+- ``LifetimeWantEvent``
+- ``LifetimeWantUpdate``
+- ``LifetimeWantDefinitionError``
+- ``LifetimeWantCatalogError``
+- ``LifetimeWantError``

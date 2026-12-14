@@ -211,30 +211,47 @@ public enum WantFearCatalogError: Error, Equatable, Sendable {
     case unknownMotive(String)
 }
 
-/// Reusable want and fear definitions indexed by stable ID.
+/// Reusable want, fear, and lifetime-want definitions indexed by stable ID.
 public struct WantFearCatalog: Sendable {
     private let definitionsByID: [WantFearID: WantFearDefinition]
+    private let lifetimeWantsByID: [LifetimeWantID: LifetimeWantDefinition]
 
     /// All definitions sorted by ID.
     public let definitions: [WantFearDefinition]
 
-    /// Creates a catalog and rejects duplicate IDs.
-    public init(definitions: [WantFearDefinition]) throws {
+    /// Lifetime-want definitions sorted by ID.
+    public let lifetimeWants: [LifetimeWantDefinition]
+
+    /// Creates a catalog and rejects duplicate IDs within each definition kind.
+    public init(
+        definitions: [WantFearDefinition],
+        lifetimeWants: [LifetimeWantDefinition] = []
+    ) throws {
         var definitionsByID: [WantFearID: WantFearDefinition] = [:]
         for definition in definitions {
             guard definitionsByID.updateValue(definition, forKey: definition.id) == nil else {
                 throw WantFearCatalogError.duplicateID(definition.id)
             }
         }
+        var lifetimeWantsByID: [LifetimeWantID: LifetimeWantDefinition] = [:]
+        for definition in lifetimeWants {
+            guard lifetimeWantsByID.updateValue(definition, forKey: definition.id) == nil else {
+                throw LifetimeWantCatalogError.duplicateID(definition.id)
+            }
+        }
         self.definitionsByID = definitionsByID
         self.definitions = definitions.sorted { $0.id.rawValue < $1.id.rawValue }
+        self.lifetimeWantsByID = lifetimeWantsByID
+        self.lifetimeWants = lifetimeWants.sorted { $0.id.rawValue < $1.id.rawValue }
     }
 
     /// Parses a catalog from XML matching `schema/swaf.xsd`.
     ///
     /// - Throws: An XML parsing error for malformed content,
-    ///   ``WantFearCatalogError`` for unknown motives or duplicate IDs, and
-    ///   ``WantFearDefinitionError`` for invalid content.
+    ///   ``WantFearCatalogError`` for unknown motives or duplicate want/fear
+    ///   IDs, ``WantFearDefinitionError`` for invalid wants or fears,
+    ///   ``LifetimeWantCatalogError`` for duplicate lifetime-want IDs, and
+    ///   ``LifetimeWantDefinitionError`` for invalid lifetime wants.
     public init(xmlData: Data) throws {
         let root = try SWAFXMLDocument.parse(xmlData)
         guard root.name == "swaf" else {
@@ -242,14 +259,37 @@ public struct WantFearCatalog: Sendable {
         }
         try root.validate(
             attributes: SWAFXMLDocument.editorSchemaAttributes,
-            children: ["entry"]
+            children: ["entry", "lifetime-wants"]
         )
-        try self.init(definitions: try root.childElements(named: "entry").map(Self.definition(from:)))
+        let lifetimeWants: [LifetimeWantDefinition]
+        if let container = try root.optionalChild("lifetime-wants") {
+            try container.validate(attributes: [], children: ["lifetime-want"])
+            lifetimeWants = try container.childElements(named: "lifetime-want")
+                .map(LifetimeWantDefinition.decode(from:))
+        } else {
+            lifetimeWants = []
+        }
+        try self.init(
+            definitions: try root.childElements(named: "entry").map(Self.definition(from:)),
+            lifetimeWants: lifetimeWants
+        )
     }
 
     /// Returns the definition with the specified ID, if present.
     public func definition(for id: WantFearID) -> WantFearDefinition? {
         definitionsByID[id]
+    }
+
+    /// Returns the lifetime-want definition with the specified ID, if present.
+    public func lifetimeWantDefinition(for id: LifetimeWantID) -> LifetimeWantDefinition? {
+        lifetimeWantsByID[id]
+    }
+
+    /// Returns lifetime wants recommended by at least one of the Sim's tags.
+    ///
+    /// Every definition remains selectable, whether recommended or not.
+    public func recommendedLifetimeWants(for tags: Set<SWAFTag>) -> [LifetimeWantDefinition] {
+        lifetimeWants.filter { !$0.recommendationTags.isDisjoint(with: tags) }
     }
 }
 

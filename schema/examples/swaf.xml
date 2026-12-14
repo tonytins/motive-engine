@@ -25,4 +25,11 @@
       <motive-below name="hunger" level="10"/>
     </trigger>
   </entry>
+  <lifetime-wants>
+    <lifetime-want id="raise-children" name="Raise three children" event="child-raised" required-memories="3">
+      <recommendation-tags>
+        <tag value="aspiration:family"/>
+      </recommendation-tags>
+    </lifetime-want>
+  </lifetime-wants>
 </swaf>

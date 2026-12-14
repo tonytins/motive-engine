@@ -383,9 +383,9 @@ simulation: it reads motives and step events but never changes motives,
 actions, or free will.
 
 - **Content.** A `WantFearCatalog` holds `WantFearDefinition` values, parsed
-  from XML matching `schema/swaf.xsd`. Each has a stable ID, a want or
-  fear kind, a player-facing name, a trigger, roll weights, aspiration
-  points, and reward points.
+  from XML matching `schema/swaf.xsd`, along with lifetime-want definitions.
+  Each short-term entry has a stable ID, a want or fear kind, a player-facing
+  name, a trigger, roll weights, aspiration points, and reward points.
 - **Tags.** Aspirations, life stages, traits, hobbies, seasons, and recent
   events are game-defined `SWAFTag` values on the Sim's
   `AspirationProfile`. Entries can require tags and add weight for others;
@@ -431,10 +431,19 @@ actions, or free will.
   and item IDs. Games can read the history; duplicate occurrence IDs in one
   Sim's history are rejected. Step events are not automatically copied into
   memories.
+- **Lifetime wants.** A Sim can have one selected lifetime want, separate from
+  the rerollable board. A definition counts memories with one game-event ID
+  and a required occurrence count; the selection can filter those memories
+  by a related Sim or item. All matching memories in the history count,
+  including those recorded before selection. Progress is computed from
+  history, not stored as a counter. Recommendation tags suggest goals but
+  never restrict selection. Completion is reported when a newly selected
+  goal is already satisfied or when a memory first meets its requirement. The
+  completed goal remains selected until the game explicitly replaces it.
 
 Operations are pure: each returns a new state and ordered
 `AspirationEvent` values, and leaves the state unchanged on error. Lifetime
-wants, derived from the Sim's memory history, are planned.
+wants report their updates through ordered `LifetimeWantEvent` values.
 
 Robusta is an independent scripting subsystem for authorable behavior.
 It connects to item interactions through a narrow, typed boundary:

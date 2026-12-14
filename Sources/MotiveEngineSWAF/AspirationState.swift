@@ -108,12 +108,11 @@ public struct WantFearSlot: Equatable, Sendable {
     }
 }
 
-/// One Sim's wants and fears board, memory history, aspiration, and reward
-/// points.
+/// One Sim's wants and fears, memory history, lifetime want, and aspiration.
 ///
 /// A new Sim starts with an empty board; call `AspirationSystem.reroll` to
-/// fill it. A saved board and memory history can be restored by passing their
-/// values to the initializer.
+/// fill it. A saved board, memory history, and lifetime-want selection can be
+/// restored by passing their values to the initializer.
 public struct AspirationState: Equatable, Sendable {
     /// The lowest aspiration value.
     public static let minimumAspiration = MotiveLevels.minimumValue
@@ -136,6 +135,9 @@ public struct AspirationState: Equatable, Sendable {
     /// Notable game-reported facts, in the order they were recorded.
     public private(set) var memories: [SWAFMemory]
 
+    /// The selected lifetime want, if the game has assigned one.
+    public private(set) var lifetimeWant: LifetimeWantState?
+
     /// The aspiration bar, from 0 to 100.
     public internal(set) var aspiration: Double
 
@@ -145,11 +147,22 @@ public struct AspirationState: Equatable, Sendable {
     var randomState: UInt64
     private var memoryIDs: Set<MemoryID>
 
-    /// Creates a state, optionally restoring a saved board and memory history.
+    /// Creates a state, optionally restoring its board, memories, and
+    /// selected lifetime want.
     ///
     /// The seed makes every roll repeatable. Board entries are checked
     /// against the catalog when an operation uses them.
     ///
+    /// - Parameters:
+    ///   - simID: The Sim this state belongs to.
+    ///   - profile: The game's want, fear, and aspiration settings.
+    ///   - wants: Restored short-term wants, if any.
+    ///   - fears: Restored short-term fears, if any.
+    ///   - memories: Restored notable facts, if any.
+    ///   - aspiration: The restored aspiration value.
+    ///   - rewardPoints: The restored reward-point balance.
+    ///   - seed: The deterministic seed for future rolls.
+    ///   - lifetimeWant: The selected goal to restore, if any.
     /// - Throws: ``AspirationError`` if aspiration is non-finite or outside
     ///   `0...100`, reward points are negative, an entry appears twice, or
     ///   an entry's age is negative or non-finite. Throws
@@ -163,7 +176,8 @@ public struct AspirationState: Equatable, Sendable {
         memories: [SWAFMemory] = [],
         aspiration: Double = 50,
         rewardPoints: Int = 0,
-        seed: UInt64
+        seed: UInt64,
+        lifetimeWant: LifetimeWantState? = nil
     ) throws {
         var seenIDs: Set<WantFearID> = []
         for slot in wants + fears {
@@ -193,6 +207,7 @@ public struct AspirationState: Equatable, Sendable {
         self.wants = wants
         self.fears = fears
         self.memories = memories
+        self.lifetimeWant = lifetimeWant
         self.aspiration = aspiration
         self.rewardPoints = rewardPoints
         randomState = seed
@@ -218,6 +233,10 @@ public struct AspirationState: Equatable, Sendable {
     mutating func appendMemory(_ memory: SWAFMemory) {
         memories.append(memory)
         memoryIDs.insert(memory.id)
+    }
+
+    mutating func setLifetimeWant(_ lifetimeWant: LifetimeWantState?) {
+        self.lifetimeWant = lifetimeWant
     }
 
     /// Returns a uniform value in `0..<1` and advances the generator.

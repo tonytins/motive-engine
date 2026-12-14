@@ -249,9 +249,9 @@ is [`schema/lot.xsd`](../schema/lot.xsd); NewbieHouse has a complete
 ## Wants and fears
 
 The optional `MotiveEngineSWAF` product reads a standalone `swaf.xml`
-catalog. These catalogs are not loaded from content packs yet. Each entry
-has exactly one trigger: a game event, a completed interaction, or a motive
-below a level.
+catalog. These catalogs are not loaded from content packs yet. Each short-term
+entry has exactly one trigger: a game event, a completed interaction, or a
+motive below a level. The catalog can also contain lifetime wants.
 
 ```xml
 <swaf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -267,6 +267,12 @@ below a level.
   <entry id="go-hungry" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
     <trigger><motive-below name="hunger" level="10"/></trigger>
   </entry>
+  <lifetime-wants>
+    <lifetime-want id="raise-children" name="Raise three children"
+                    event="child-raised" required-memories="3">
+      <recommendation-tags><tag value="aspiration:family"/></recommendation-tags>
+    </lifetime-want>
+  </lifetime-wants>
 </swaf>
 ```
 
@@ -275,6 +281,17 @@ trigger needs at least one of `item-definition` or `interaction`. Games pass
 the XML data to `WantFearCatalog(xmlData:)`. The full schema is
 [`schema/swaf.xsd`](../schema/swaf.xsd), and the complete example is
 [`schema/examples/swaf.xml`](../schema/examples/swaf.xml).
+
+Each lifetime want counts a required number of memories with one game-defined
+event ID. The game selects the active definition and can optionally target a
+specific Sim or item; a targeted goal counts only memories that refer to that
+entity. Progress is derived from the full memory history, including memories
+recorded before selection, and a completed goal stays selected until the game
+explicitly selects a replacement. Tags only recommend goals: every definition
+in `WantFearCatalog.lifetimeWants` remains selectable. Use
+`LifetimeWantSystem.recordMemory` to receive an ordered completion event when
+a new memory completes the goal. The game controls whether and when to replace
+a completed goal.
 
 Targets are runtime board state, not catalog content. A game can assign a
 `WantFearTarget.sim` or `WantFearTarget.item` with

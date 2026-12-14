@@ -93,6 +93,11 @@ would make persistence depend on short-term lock limits and reroll rules.
 - Lifetime-goal progress is derived from matching the Sim's memories; SWAF
   does not keep a second copy as counters. The game reports notable facts,
   SWAF records them, and goal completion is reported through ordered events.
+- A lifetime-want definition counts a required number of memories for one
+  game-defined event ID. The selected goal may filter by one related Sim or
+  item. All matching memories already in the history count, including
+  records from before selection. Recommendation tags only suggest goals;
+  they do not restrict the game's selection.
 - A completed lifetime goal stays visible as completed until replaced. Its
   completion is recorded in memory, and each Sim has at most one active
   lifetime goal. A game-controlled policy determines whether another may be
@@ -131,12 +136,6 @@ would make persistence depend on short-term lock limits and reroll rules.
 
 ## Left to the builder
 
-- Choose the smallest typed representation for concrete targets and
-  memories that supports goal matching and display without introducing a
-  general-purpose objective language.
-- Decide which memory fields and matching rules are needed by goals and
-  games; derive progress from the memory records rather than stored counters.
-- Define the typed errors and updates for duplicate memory IDs, target
-  cancellation, and lifetime-goal completion.
-- Keep the public API additive where practical; identify any unavoidable
-  source-compatibility break before implementation.
+The related-wish bonus listed in the Nishi-Kyushu roadmap is not specified in
+this design and remains out of scope until its relationship and scoring rule
+are decided.

@@ -46,6 +46,7 @@ struct AspirationTests {
         let catalog = try WantFearCatalog(xmlData: Data(contentsOf: exampleURL))
 
         #expect(catalog.definitions.map(\.id.rawValue) == ["get-promoted", "go-hungry", "sleep-in-bed"])
+        #expect(catalog.lifetimeWants.map(\.id.rawValue) == ["raise-children"])
     }
 
     @Test func catalogRejectsInvalidContent() throws {

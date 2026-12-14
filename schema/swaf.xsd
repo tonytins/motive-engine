@@ -102,14 +102,33 @@
     <xs:attribute name="aspiration" type="aspirationPoints" use="required"/>
     <xs:attribute name="reward-points" type="xs:nonNegativeInteger" use="required"/>
   </xs:complexType>
+  <xs:complexType name="lifetimeWant">
+    <xs:sequence>
+      <xs:element name="recommendation-tags" type="requiredTags" minOccurs="0"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="identifier" use="required"/>
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="event" type="identifier" use="required"/>
+    <xs:attribute name="required-memories" type="xs:positiveInteger" use="required"/>
+  </xs:complexType>
+  <xs:complexType name="lifetimeWants">
+    <xs:sequence>
+      <xs:element name="lifetime-want" type="lifetimeWant" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
   <xs:element name="swaf">
     <xs:complexType>
       <xs:sequence>
         <xs:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded"/>
+        <xs:element name="lifetime-wants" type="lifetimeWants" minOccurs="0"/>
       </xs:sequence>
     </xs:complexType>
     <xs:unique name="uniqueWantFearIDs">
       <xs:selector xpath="entry"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+    <xs:unique name="uniqueLifetimeWantIDs">
+      <xs:selector xpath="lifetime-wants/lifetime-want"/>
       <xs:field xpath="@id"/>
     </xs:unique>
   </xs:element>
