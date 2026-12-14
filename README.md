@@ -24,7 +24,8 @@ The Motives Engine provides the framework for creating characters with needs, as
 - [x] Wants and fears (SWAF), as an optional product
 	- [x] The Sims 2-style wants and fears
 	- [x] The Sims 3-style wishes
-	- [ ] Targeted and lifetime wants
+	- [x] Targeted wants and memory-backed lifetime wants
+	- [ ] Bonus points for related wishes
 
 See the [roadmap](./docs/ROADMAP.md) for details.
 

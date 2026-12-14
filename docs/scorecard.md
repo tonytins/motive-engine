@@ -1,9 +1,9 @@
 # Motive Engine scorecard
 
 Maintained by hand until a generator checks it in CI (planned in Akita; see
-the [roadmap](./ROADMAP.md)). Every status below was verified against the
-code and tests on 2026-10-14: each note names the source file or test that
-proves it. Numbers here supersede estimates elsewhere.
+the [roadmap](./ROADMAP.md)). Each status names the source file or test that
+supports it; performance measurements retain their measurement dates.
+Numbers here supersede estimates elsewhere.
 
 When a change affects a row, update its status and evidence in the same
 pull request. Statuses are `done`, `partial`, and `missing`.
@@ -17,13 +17,13 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Buffs](#buffs) | 5 | 0 | 0 | |
 | [Scripting](#scripting) | 7 | 0 | 1 | 100,000-instruction and 256-call limits |
 | [Content packs](#content-packs) | 9 | 0 | 2 | pack format version 1 |
-| [Wants and fears](#wants-and-fears) | 8 | 0 | 1 | |
+| [Wants and fears](#wants-and-fears) | 8 | 1 | 0 | |
 | [Reliability](#reliability) | 4 | 1 | 1 | 0 force unwraps, `try!`, `fatalError`, or `precondition` in `Sources/` |
 | [Documentation and schemas](#documentation-and-schemas) | 4 | 0 | 1 | 5 schemas, all with decoded examples |
 | [Distribution](#distribution) | 3 | 1 | 2 | tests on macOS; DocC on pull requests; Pages awaits repository setup |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 187 tests across both libraries on 2026-12-14.
+`swift test` passed all 201 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -113,7 +113,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | PACK-6 | Failing scripts escalate: cooldown, fallback, disabled interaction, disabled pack and dependents | done | `ContentHealthTests.swift`: `failingScriptsCoolDownThenFallBackToWrittenEffects`, `scriptOnlyInteractionsAreDisabledAndCommandsRejected`, `repeatedBreakageDisablesThePackAndItsDependents`, `enablingAPackRestoresItsDependentsAndInteractions` |
 | PACK-7 | Content health saves and restores; tampered values are rejected | done | `healthSurvivesASaveAndRejectsTamperedValues` |
 | PACK-8 | A packed format for distributing packs | missing | Format not chosen yet (Yamagata Phase 4) |
-| PACK-9 | Wants and fears load from packs | missing | `MotiveEngineSWAF` reads only standalone JSON (Nishi-Kyushu) |
+| PACK-9 | Wants and fears load from packs | missing | `MotiveEngineSWAF` reads standalone `swaf.xml`; content-pack integration remains open (Nishi-Kyushu) |
 | PACK-10 | The NewbieHouse example runs on content packs end to end, including a mod and a broken mod | done | `Examples/NewbieHouse/Content`; `newbieHouseExampleContentLoadsAndCoversItsLayout` |
 | PACK-11 | Lot layouts decode, validate, and build worlds; missing content is rejected or skipped explicitly | done | `LotLayoutTests.swift`: `layoutsDecodeAndBuildAValidatedWorld`, `missingContentIsRejectedUnlessTheGameSkipsIt`, `invalidLayoutsAreRejected`, `incompleteMotivesAndOutOfBoundsPositionsAreRejected` |
 
@@ -128,7 +128,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | SWAF-5 | Locked entries survive rerolls, including when slots shrink | done | `lockedEntriesSurviveRerollsUntilFulfilled`, `lockedEntriesAreKeptWhenSlotsShrink` |
 | SWAF-6 | Wish mode: promises, expiring offers, cancellation | done | `wishModeFulfillsOnlyPromisedEntries`, `unpromisedOffersExpireAndLeaveTheirSlotEmpty`, `cancelRemovesPromisedAndOfferedEntries` |
 | SWAF-7 | Fulfilled wishes grant a timed buff through session commands | done | `fulfilledWishesGrantTheFulfillmentBuff`, `fulfillmentBuffCommandsDriveTheSession` |
-| SWAF-8 | Wants targeting a specific Sim or item; lifetime wants | missing | Nishi-Kyushu |
+| SWAF-8 | Targeted wants/fears and memory-backed lifetime wants; related-wish bonus rule | partial | `AspirationTests.swift`: `itemTargetsMatchOnlyTheSamePlacedItem`, `gameEventTargetsMatchExactlyAndUntargetedEntriesRemainWildcards`, `targetsSurviveLockingRerollAndAgingAndCanBeCleared`; `LifetimeWantTests.swift`: `derivesProgressFromMatchingSimMemoriesAndReportsCompletionOnce`, `itemTargetsMatchOnlyMemoriesThatReferToThatItem`, `recommendationsDoNotRestrictSelectionAndTheGameControlsReplacement`, `restoredSelectionDerivesCompletedProgressFromRestoredMemories`. Related-wish bonus scoring is deferred by the owner until its qualifying relationship and scoring rule are specified |
 | SWAF-9 | SWAF ships separately and uses only the core's public API | done | `Package.swift`: the `MotiveEngineSWAF` target depends only on `MotiveEngine`, so the compiler enforces the boundary |
 
 ## Reliability
@@ -147,9 +147,9 @@ number is recorded. Budgets are proposals until a first measurement.
 | Id | Target | Status | Evidence |
 |---|---|---|---|
 | DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/`; both library targets build DocC catalog pages and tutorials with `--warnings-as-errors`, including compiled snippets |
-| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` (`schema/examples/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
+| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` and `LifetimeWantTests.catalogDecodesLifetimeWantsAndRecommendations` (`schema/examples/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
 | DOC-3 | XML Schemas are checked by a validator in CI | missing | Runtime tests decode examples; `xmllint` validation is manual and isn't in CI |
-| DOC-4 | Architecture, modding, and contributor guides match the code | done | Updated with XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance on 2026-12-14 |
+| DOC-4 | Architecture, modding, and contributor guides match the code | done | Architecture and modding docs describe targeted entries and memory-backed lifetime wants; XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance were also updated on 2026-12-14 |
 | DOC-5 | A Motive Engine-specific review guide and task-oriented contributor rules match the project | done | `REVIEW.md`, `AGENTS.md`, and the task-routing, verification, compatibility, voice, and credits guidance reviewed 2026-12-14 |
 
 ## Distribution
