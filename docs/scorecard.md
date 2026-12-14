@@ -20,10 +20,10 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Wants and fears](#wants-and-fears) | 8 | 0 | 1 | |
 | [Reliability](#reliability) | 4 | 1 | 1 | 0 force unwraps, `try!`, `fatalError`, or `precondition` in `Sources/` |
 | [Documentation and schemas](#documentation-and-schemas) | 4 | 0 | 1 | 5 schemas, all with decoded examples |
-| [Distribution](#distribution) | 3 | 0 | 2 | CI on macOS only |
+| [Distribution](#distribution) | 3 | 1 | 2 | tests on macOS; DocC on pull requests; Pages awaits repository setup |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 182 tests across both libraries on 2026-12-14.
+`swift test` passed all 187 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -146,10 +146,10 @@ number is recorded. Budgets are proposals until a first measurement.
 
 | Id | Target | Status | Evidence |
 |---|---|---|---|
-| DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/` on 2026-10-14 |
-| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.json`, `pack-items.json`), `schemaExampleDecodes` (`swaf.json`), `legacySchemaExamplesDecode` (`items.json`), `schemaExampleDecodesAndBuilds` (`lot.json`); every NewbieHouse file references its schema by `$schema` (`newbieHouseFilesReferenceTheirSchemas`) |
-| DOC-3 | Schemas are checked by a JSON Schema validator | missing | Tests decode examples with the engine only |
-| DOC-4 | Architecture, modding, and contributor guides match the code | done | Reviewed 2026-10-14 |
+| DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/` on 2026-10-14; DocC builds both library targets with `--warnings-as-errors` |
+| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` (`schema/examples/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
+| DOC-3 | XML Schemas are checked by a validator in CI | missing | Runtime tests decode examples; `xmllint` validation is manual and isn't in CI |
+| DOC-4 | Architecture, modding, and contributor guides match the code | done | Updated with XML content and DocC workflow on 2026-12-14 |
 | DOC-5 | A Motive Engine-specific review guide and task-oriented contributor rules match the project | done | `REVIEW.md`, `AGENTS.md`, and the task-routing, verification, compatibility, voice, and credits guidance reviewed 2026-12-14 |
 
 ## Distribution
@@ -161,6 +161,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | DIST-3 | CI also builds and tests on Linux | missing | CI runs on macOS only; Linux is tested locally |
 | DIST-4 | Release archives are built from `rel/*` and `release/*` after tests pass | done | `.github/workflows/release.yml` |
 | DIST-5 | CI runs the benchmarks and checks this scorecard | missing | Removed from CI; planned in Akita |
+| DIST-6 | DocC builds both library references on pull requests and publishes on `main` | partial | `.github/workflows/docs.yml`; both targets built locally with warnings as errors, but GitHub Pages is not enabled for this repository (Pages API returned 404) |
 
 ## Known issues
 

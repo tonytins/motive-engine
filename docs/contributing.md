@@ -29,6 +29,8 @@ swift build        # build everything
 swift test         # run every test suite
 swift run NewbieHouse                            # run the example
 swift run -c release MotiveEngineBenchmarks      # check performance budgets
+swift package generate-documentation --target MotiveEngine
+swift package generate-documentation --target MotiveEngineSWAF
 ```
 
 Continuous integration builds the package and runs the tests on macOS for

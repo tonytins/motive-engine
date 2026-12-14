@@ -1,0 +1,74 @@
+name: Documentation
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main", "release/*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: swift:6.4-noble
+
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build documentation
+        run: |
+          mkdir -p .build/docc
+          swift package --allow-writing-to-directory .build/docc/motiveengine \
+            generate-documentation --target MotiveEngine \
+            --warnings-as-errors \
+            --disable-indexing \
+            --transform-for-static-hosting \
+            --hosting-base-path motive-engine \
+            --source-service github \
+            --source-service-base-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}" \
+            --checkout-path "$GITHUB_WORKSPACE" \
+            --output-path .build/docc/motiveengine
+          swift package --allow-writing-to-directory .build/docc/motiveengineswaf \
+            generate-documentation --target MotiveEngineSWAF \
+            --warnings-as-errors \
+            --disable-indexing \
+            --transform-for-static-hosting \
+            --hosting-base-path motive-engine \
+            --source-service github \
+            --source-service-base-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}" \
+            --checkout-path "$GITHUB_WORKSPACE" \
+            --output-path .build/docc/motiveengineswaf
+          cp -R .build/docc/motiveengine/. ./docs/
+          cp -R .build/docc/motiveengineswaf/. ./docs/
+      - name: Redirect the site root to the MotiveEngine API reference
+        run: |
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=documentation/motiveengine/">' > ./docs/index.html
+      - name: Upload documentation
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./docs
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}documentation/motiveengine/
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

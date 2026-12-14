@@ -13,6 +13,13 @@ In theory, it should be possible run this from the terminal using nothing but an
 
 ## Start here
 
+The API references are built by CI. Enable GitHub Pages for Actions deployment
+before the published links will resolve.
+
+- [MotiveEngine API reference](https://tonytins.github.io/motive-engine/documentation/motiveengine/)
+  — generated from the public core API.
+- [MotiveEngineSWAF API reference](https://tonytins.github.io/motive-engine/documentation/motiveengineswaf/)
+  — generated from the optional wants-and-fears product.
 - [Roadmap](./ROADMAP.md) — the alpha gate, milestones, estimates, and
   what comes next.
 - [Architecture overview](./architecture.md) — current foundations and
