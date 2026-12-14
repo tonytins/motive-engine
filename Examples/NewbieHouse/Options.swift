@@ -29,5 +29,8 @@ enum NewbieHouseError: Error {
     case missingResource(String)
     case missingValue(String)
     case invalidIdentifier(String)
+    case missingSim(String)
+    case unsupportedSimCount(Int)
+    case missingSWAFDefinition(String)
     case packFailedToLoad(folder: String, reason: String)
 }

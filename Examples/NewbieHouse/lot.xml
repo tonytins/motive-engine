@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
-     width="8" height="6" household="newbie">
+     version="2" width="8" height="6" household="newbie">
   <items>
     <item id="fridge" definition="base:fridge" x="0" y="0"/>
     <item id="coffee" definition="base:coffee" x="1" y="0"/>
@@ -19,17 +19,17 @@
     <item id="glitchy-toaster" definition="broken-gadgets:glitchy-toaster" x="5" y="0"/>
   </items>
   <sims>
-    <sim id="bob" name="Bob" relationship="30" x="0" y="3">
+    <sim id="bob" name="Bob" x="1" y="3">
       <motives>
         <motive name="hunger" level="25"/>
         <motive name="energy" level="70"/>
         <motive name="hygiene" level="80"/>
         <motive name="bladder" level="60"/>
         <motive name="social" level="55"/>
-        <motive name="fun" level="40"/>
+        <motive name="fun" level="8"/>
       </motives>
     </sim>
-    <sim id="betty" name="Betty" relationship="50" x="7" y="3">
+    <sim id="betty" name="Betty" x="5" y="3">
       <motives>
         <motive name="hunger" level="65"/>
         <motive name="energy" level="45"/>
@@ -40,4 +40,8 @@
       </motives>
     </sim>
   </sims>
+  <relationships>
+    <relationship from="bob" to="betty" value="35"/>
+    <relationship from="betty" to="bob" value="45"/>
+  </relationships>
 </lot>

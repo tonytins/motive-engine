@@ -48,10 +48,11 @@ let package = Package(
         ),
         .executableTarget(
             name: "NewbieHouse",
-            dependencies: ["MotiveEngine"],
+            dependencies: ["MotiveEngine", "MotiveEngineSWAF"],
             path: "Examples/NewbieHouse",
             resources: [
                 .copy("lot.xml"),
+                .copy("swaf.xml"),
                 .copy("Content"),
             ],
         ),

@@ -466,6 +466,15 @@ actions, or free will.
   goal is already satisfied or when a memory first meets its requirement. The
   completed goal remains selected until the game explicitly replaces it.
 
+NewbieHouse shows the boundary between game policy and SWAF. It loads
+`Examples/NewbieHouse/swaf.xml`, keeps one `AspirationState` per Sim, and
+defines its own friend (60) and best-friend (85) thresholds. A completed
+conversation raises both directed relationship values through session
+commands. When a value crosses a threshold, the example reports a game event,
+records a targeted memory for the milestone, and lets the matching want or
+fear update the board and scores. The engine never changes relationships on
+its own, and SWAF never learns how the example defines friendship.
+
 Operations are pure: each returns a new state and ordered
 `AspirationEvent` values, and leaves the state unchanged on error. Lifetime
 wants report their updates through ordered `LifetimeWantEvent` values.

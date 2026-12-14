@@ -23,7 +23,7 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Distribution](#distribution) | 3 | 1 | 2 | tests on macOS; DocC on pull requests; Pages awaits repository setup |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 213 tests across both libraries on 2026-12-14.
+`swift test` passed all 214 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -73,7 +73,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | CORE-8 | World state validates IDs, references, households, positions, occupancy, and directed relationships | done | `simulationStateRejectsMissingAndDuplicateReferences`, `simulationStateValidatesSimPositionsAndUniqueOccupancy`, `directedRelationshipsAreValidatedAndDefaultToNoStoredPair`, `lotStateValidatesGridBoundsAndUniqueItemIDs`, `simulationEntitiesRejectDuplicateIDsAndHouseholdMembers` |
 | CORE-9 | The session runs every phase in the declared order and reserves capacity and Sim participants | done | `standardSimulationPhaseOrderMatchesTheDeclaredWriteSequence`, `simulationSessionRoutesThenExecutesRequestedInteraction`, `simulationSessionReservesItemCapacityAndRollsBackInvalidCommands`, `startingTwoSocialActionsForOneTargetRollsBackTheStep`, `cancelingASocialActionReleasesItsTargetForAutonomy` |
 | CORE-10 | Routing avoids blocking items and Sims, and waits when approaches are temporarily full | done | `interactionRoutingAvoidsBlockedAndOccupiedPositions`, `interactionRoutingReportsNoFreeApproachTile`, `simulationSessionWaitsWhenSimsBlockEveryApproachTile` |
-| CORE-11 | Sims interact with each other, with relationships | done | `directedRelationshipsAreLoadedIntoTheWorld`, `socialActionsRouteAndScaleEffectsByEachDirectedRelationship`, `socialAutonomyChoosesTargetUsingTheActorsDirectedRelationshipValue`, `socialScriptsCanReadTheirTargetSim`, `relationshipSectionRequiresVersionTwo`, `unsupportedLotVersionIsRejected` (Yamanote core) |
+| CORE-11 | Sims interact with each other, with relationships | done | `directedRelationshipsAreLoadedIntoTheWorld`, `socialActionsRouteAndScaleEffectsByEachDirectedRelationship`, `socialAutonomyChoosesTargetUsingTheActorsDirectedRelationshipValue`, `socialScriptsCanReadTheirTargetSim`, `relationshipSectionRequiresVersionTwo`, `unsupportedLotVersionIsRejected`; `Examples/NewbieHouse/SocialMilestones.swift` and `Goals.swift` demonstrate friendship milestones, targeted memories, and lifetime goals (Yamanote) |
 | CORE-12 | A game in progress saves and restores, including running actions | partial | `ContentHealth` is `Codable` (`healthSurvivesASaveAndRejectsTamperedValues`); `SimulationState` is not, and `InteractionActionState` has no public initializer (Sobu) |
 | CORE-13 | The world changes while running: items placed or removed, Sims arriving, leaving, or changing lots | missing | `SimulationSession` has no commands for these; a game must build a new session (Sobu) |
 | CORE-14 | Posture changes and sleep | missing | `SimPosture` exists but the session never changes it; sleep tracking in `Household.swift` is internal and unused by the session (Joban) |
@@ -114,7 +114,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | PACK-7 | Content health saves and restores; tampered values are rejected | done | `healthSurvivesASaveAndRejectsTamperedValues` |
 | PACK-8 | A packed format for distributing packs | missing | Format not chosen yet (Yamagata Phase 4) |
 | PACK-9 | Wants and fears load from packs | missing | `MotiveEngineSWAF` reads standalone `swaf.xml`; content-pack integration remains open (Nishi-Kyushu) |
-| PACK-10 | The NewbieHouse example runs on content packs end to end, including a mod and a broken mod | done | `Examples/NewbieHouse/Content`; `newbieHouseExampleContentLoadsAndCoversItsLayout` |
+| PACK-10 | The NewbieHouse example runs on content packs end to end, including a mod and a broken mod | done | `Examples/NewbieHouse/Content`; `newbieHouseExampleContentLoadsAndCoversItsLayout`; the example also loads its standalone `swaf.xml` and reports friendship milestones |
 | PACK-11 | Lot layouts decode, validate, and build worlds; missing content is rejected or skipped explicitly | done | `LotLayoutTests.swift`: `layoutsDecodeAndBuildAValidatedWorld`, `missingContentIsRejectedUnlessTheGameSkipsIt`, `invalidLayoutsAreRejected`, `incompleteMotivesAndOutOfBoundsPositionsAreRejected` |
 
 ## Wants and fears
@@ -147,9 +147,9 @@ number is recorded. Budgets are proposals until a first measurement.
 | Id | Target | Status | Evidence |
 |---|---|---|---|
 | DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/`; both library targets build DocC catalog pages and tutorials with `--warnings-as-errors`, including compiled snippets |
-| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` and `LifetimeWantTests.catalogDecodesLifetimeWantsAndRecommendations` (`schema/examples/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
+| DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` and `LifetimeWantTests.catalogDecodesLifetimeWantsAndRecommendations` (`schema/examples/swaf.xml`), `newbieHouseCatalogParses` (`Examples/NewbieHouse/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
 | DOC-3 | XML Schemas are checked by a validator in CI | missing | Runtime tests decode examples; `xmllint` validation is manual and isn't in CI |
-| DOC-4 | Architecture, modding, and contributor guides match the code | done | Architecture and modding docs describe targeted entries and memory-backed lifetime wants; XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance were also updated on 2026-12-14 |
+| DOC-4 | Architecture, modding, and contributor guides match the code | done | Architecture and modding docs describe targeted entries, memory-backed lifetime wants, and NewbieHouse's friendship policy; XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance were also updated on 2026-12-14 |
 | DOC-5 | A Motive Engine-specific review guide and task-oriented contributor rules match the project | done | `REVIEW.md`, `AGENTS.md`, and the task-routing, verification, compatibility, voice, and credits guidance reviewed 2026-12-14 |
 
 ## Distribution

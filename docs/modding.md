@@ -305,8 +305,10 @@ motive below a level. The catalog can also contain lifetime wants.
 `weight` defaults to `1`; tag and motive weights are optional. An interaction
 trigger needs at least one of `item-definition` or `interaction`. Games pass
 the XML data to `WantFearCatalog(xmlData:)`. The full schema is
-[`schema/swaf.xsd`](../schema/swaf.xsd), and the complete example is
-[`schema/examples/swaf.xml`](../schema/examples/swaf.xml).
+[`schema/swaf.xsd`](../schema/swaf.xsd). Complete examples are
+[`schema/examples/swaf.xml`](../schema/examples/swaf.xml) and the
+friendship-focused
+[`Examples/NewbieHouse/swaf.xml`](../Examples/NewbieHouse/swaf.xml).
 
 Each want or fear has one nonnegative `reward-points` value. Fulfilling a want
 adds it to the tracked aspiration meter and reward balance; realizing a fear

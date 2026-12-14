@@ -299,6 +299,15 @@ struct ContentPackTests {
         #expect(composition.owner(of: try id("base:television")) == (try packID("newbie-extras")))
         #expect(world.skippedItems.isEmpty)
         #expect(world.state.lots.values.first?.placedItems.count == layout.items.count)
+        let bob = try #require(SimID("bob"))
+        let betty = try #require(SimID("betty"))
+        #expect(layout.relationships.count == 2)
+        #expect(layout.relationships.contains {
+            $0.fromSimID == bob && $0.toSimID == betty && $0.value == 35
+        })
+        #expect(layout.relationships.contains {
+            $0.fromSimID == betty && $0.toSimID == bob && $0.value == 45
+        })
     }
 
     @Test func newbieHouseFilesReferenceTheirSchemas() throws {
@@ -307,13 +316,16 @@ struct ContentPackTests {
             .appendingPathComponent("../..")
             .standardizedFileURL
         let schemaBase = "https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/"
-        let schemaNames = ["pack.xml": "pack.xsd", "items.xml": "pack-items.xsd", "lot.xml": "lot.xsd"]
+        let schemaNames = [
+            "pack.xml": "pack.xsd", "items.xml": "pack-items.xsd", "lot.xml": "lot.xsd",
+            "swaf.xml": "swaf.xsd",
+        ]
         let files = try #require(FileManager.default.enumerator(
             at: repository.appendingPathComponent("Examples/NewbieHouse"),
             includingPropertiesForKeys: nil
         )).compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }
 
-        #expect(files.count == 7)
+        #expect(files.count == 8)
         for file in files {
             let schemaName = try #require(schemaNames[file.lastPathComponent], "\(file.path)")
             let document = try String(contentsOf: file, encoding: .utf8)

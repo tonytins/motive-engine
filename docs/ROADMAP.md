@@ -1,6 +1,6 @@
 # Motive Engine roadmap
 
-> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (core Sim interactions and directed relationships implemented; NewbieHouse SWAF demonstration remains) · **Stage:** alpha
+> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (NewbieHouse demonstrates relationship milestones through SWAF; Yamanote is complete) · **Stage:** alpha
 
 Forward-looking: where the engine stands, what blocks the next stage, and
 what comes next. Measured numbers and verified checklists are in the
@@ -30,26 +30,23 @@ it a beta item.
 | Build a world of Sims, households, and lots | yes | Validated `SimulationState` with stable IDs, positions, and occupancy | 0 |
 | Run the simulation: free will, player commands, movement, actions | yes | `SimulationSession` with routing, capacity, buffs, and scripted effects; the NewbieHouse example | 0 |
 | Observe what happened | yes | Ordered snapshots and typed events for every change | 0 |
-| Sims socialize with each other | yes | `SimulationSession` supports Sim-targeted offers, two-party reservations, directed relationships, and relationship-scaled social effects | 0 |
+| Sims socialize with each other | yes | `SimulationSession` supports Sim-targeted offers, two-party reservations, directed relationships, and relationship-scaled social effects; NewbieHouse reports friendship milestones to a standalone SWAF catalog | 0 |
 | Save and reload a game in progress | partial, not blocking | Content health is `Codable`. World state can be rebuilt through public initializers but isn't `Codable`, and a Sim mid-interaction can't be restored | 8–15 |
 | Change the world while it runs: build, buy, arrivals, departures | partial, not blocking | Possible only by building a new session from an edited state; no commands to place items, add Sims, or move Sims between lots | 12–25 |
 | Daily rhythm: sleep and posture | partial, not blocking | A bed works as an energy item, but there is no day clock, sleep state, or posture change from chairs and beds | 20–40 |
 
-**Result: alpha.** Each blocking workflow works through the public API.
-NewbieHouse still needs to demonstrate relationship milestones with SWAF; the
+**Result: alpha.** Each blocking workflow works through the public API. The
 three partial rows are the first beta items.
 
 ## Current focus
 
 In order:
 
-1. **Finish Yamanote:** show Sim interactions and meaningful relationship
-   milestones through NewbieHouse's standalone SWAF catalog.
-2. **Finish Yamagata:** choose the packed pack format (Phase 4) and report
+1. **Finish Yamagata:** choose the packed pack format (Phase 4) and report
    source lines in script errors (Phase 5).
-3. **Make games saveable** (Sobu): `Codable` world state and restorable
+2. **Make games saveable** (Sobu): `Codable` world state and restorable
    actions.
-4. **Measure the session** (Akita): benchmark a full step, pack loading, and
+3. **Measure the session** (Akita): benchmark a full step, pack loading, and
    script runs, then generate and check the scorecard in CI.
 
 Deferred by the owner: the packed pack format, which is decided in Yamagata
@@ -72,25 +69,24 @@ Phase 4.
 | Nishi-Kyushu | Optional extensions | 92% | 8–16 | Buffs, scripts, targeted SWAF, memory-backed lifetime wants, and related-wish scoring. Remaining: wants and fears in packs |
 | Akita | Measure before optimizing | 33% | 10–20 | Four benchmarks. Missing: session benchmarks, scorecard in CI; storage changes only if measured |
 | Yamagata | Content packs, safely | 60% | 14–32 | Packs and script health done. Missing: packed format, script line numbers |
-| Yamanote | Sims together | 80% | 8–16 | Core interactions and relationships done. Remaining: NewbieHouse SWAF demonstration |
+| Yamanote | Sims together | 100% | 0 | Sim interactions, directed relationships, and NewbieHouse milestones through SWAF |
 | Sobu | Save and change the world | 0% | 20–40 | `Codable` state, restorable actions, editing a running world |
 | Joban | Daily life | 0% | 20–40 | Day clock, sleep, posture changes |
-| | **Total** | | **≈ 92–188** | |
+| | **Total** | | **≈ 84–172** | |
 
 ## Upcoming work, ranked
 
 | Rank | Work | Milestone | Estimate (h) |
 |---|---|---|---|
-| 1 | NewbieHouse social milestones through SWAF | Yamanote | 8–16 |
-| 2 | Packed pack format and script line numbers | Yamagata | 14–32 |
-| 3 | `Codable` world state and restorable actions | Sobu | 8–15 |
-| 4 | Session benchmarks and the scorecard in CI | Akita | 10–20 |
-| 5 | Editing a running world, moving Sims between lots | Sobu | 12–25 |
-| 6 | Day clock, sleep, and posture | Joban | 20–40 |
-| 7 | Wants and fears loaded from content packs | Nishi-Kyushu | 8–16 |
-| 8 | Contextual offers and broader eligibility | Tohoku, Hokuriku | 12–24 |
+| 1 | Packed pack format and script line numbers | Yamagata | 14–32 |
+| 2 | `Codable` world state and restorable actions | Sobu | 8–15 |
+| 3 | Session benchmarks and the scorecard in CI | Akita | 10–20 |
+| 4 | Editing a running world, moving Sims between lots | Sobu | 12–25 |
+| 5 | Day clock, sleep, and posture | Joban | 20–40 |
+| 6 | Wants and fears loaded from content packs | Nishi-Kyushu | 8–16 |
+| 7 | Contextual offers and broader eligibility | Tohoku, Hokuriku | 12–24 |
 
-Beta needs ranks 1–6 in substance, about 100–200 hours.
+Beta needs the ranked work, about 84–172 hours.
 
 ## Milestone checklists
 
@@ -198,7 +194,7 @@ Beta needs ranks 1–6 in substance, about 100–200 hours.
 - [x] Two-party actions that occupy and affect both Sims.
 - [x] Relationships between Sims as validated, game-updated state.
 - [x] The `social` motive filled by other Sims, scaled by relationship.
-- [ ] NewbieHouse demonstrates Sim interactions, meaningful relationship
+- [x] NewbieHouse demonstrates Sim interactions, meaningful relationship
       milestones, and SWAF memories.
 
 Relationship values are not yet `Codable`; save serialization remains in
@@ -223,9 +219,9 @@ silently losing the data.
 
 Tokaido through Hokkaido had to happen in order, and did. Everything after
 builds on the session and can proceed in parallel, with two exceptions:
-Sobu's restorable actions should follow Yamanote, because two-party actions
-change what an action holds, and Akita's storage work waits for its own
-measurements. The long poles are Yamanote and Joban.
+Sobu's restorable actions should follow Yamanote's two-party action shape,
+and Akita's storage work waits for its own measurements. The long pole is
+Joban.
 
 ## Risks most likely to push estimates up
 
@@ -246,6 +242,7 @@ measurements. The long poles are Yamanote and Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-14 | minor | Yamanote complete: NewbieHouse loads a standalone `swaf.xml`, keeps one goal state per Sim, raises directed friendships through explicit commands, reports friend and best-friend milestones, records targeted memories, and shows lifetime-goal completion, related-want scoring, and fear losses. Yamanote is 100% complete with no open estimate. |
 | 2026-12-14 | minor | Yamanote core: added code-supplied Sim-targeted interactions, two-party reservations and routing, validated directed relationship state, relationship-scaled social effects, and optional lot relationship pairs in format version 2. Missing pairs use neutral 50; the legacy per-Sim field stays ignored. The alpha socializing gate now passes. Yamanote is 80% complete with 8–16 hours estimated for the NewbieHouse SWAF demonstration. |
 | 2026-12-14 | minor | SWAF entries now use one reward-point value for the aspiration meter and reward balance. Related wants tied to the selected lifetime want earn a 50% reward-point bonus; profiles may allow fear losses below zero. Nishi-Kyushu is 92% complete with 8–16 hours estimated for content-pack integration. |
 | 2026-12-14 | minor | Targeted SWAF entries and memory-backed lifetime wants are implemented. Nishi-Kyushu is 83% complete with 8–16 hours estimated for content-pack integration; related-wish bonus scoring remains owner-deferred and unestimated. |

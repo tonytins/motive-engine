@@ -58,10 +58,14 @@ Wants and fears are optional. To use them, also add
 ## 🏠 Example
 
 `Examples/NewbieHouse` runs Bob and Betty Newbie through a short simulation,
-printing events, a map, and motive levels as time advances. Its items come
+printing events, a map, motive levels, and social goal progress as time
+advances. Its items come
 from content packs in `Examples/NewbieHouse/Content`: a `base` pack and a
-`newbie-extras` mod that replaces the base TV and adds an aquarium. Its
-`lot.xml` only places items and Sims.
+`newbie-extras` mod that replaces the base TV and adds an aquarium. The
+version-2 `lot.xml` places items and Sims and gives them directed friendship
+values, while a standalone `swaf.xml` supplies friendship wants, fears, and a
+lifetime goal. The example raises friendships through explicit session
+commands and turns friend and best-friend milestones into SWAF memories.
 
 ```sh
 swift run NewbieHouse                    # base content and the newbie-extras mod
@@ -70,8 +74,9 @@ swift run NewbieHouse path/to/my-mod     # try your own pack against the example
 swift run NewbieHouse --lot my-lot.xml   # use a different layout
 ```
 
-Ambient items, such as the Stereo, buff nearby Sims. Lot fields the engine
-does not simulate yet, such as `relationship`, are ignored.
+Ambient items, such as the Stereo, buff nearby Sims. The legacy per-Sim
+`relationship` field is ignored; directed values live in the layout's
+version-2 `relationships` section.
 
 ## 📚 Documentation
 

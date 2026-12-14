@@ -49,6 +49,33 @@ struct AspirationTests {
         #expect(catalog.lifetimeWants.map(\.id.rawValue) == ["raise-children"])
     }
 
+    @Test func newbieHouseCatalogParses() throws {
+        let exampleURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../Examples/NewbieHouse/swaf.xml")
+        let catalog = try WantFearCatalog(xmlData: Data(contentsOf: exampleURL))
+
+        let wantIDs = Set(catalog.definitions.map(\.id.rawValue))
+        #expect(wantIDs.contains("make-a-friend"))
+        #expect(wantIDs.contains("make-a-best-friend"))
+        #expect(wantIDs.contains("chat-with-a-friend"))
+        #expect(wantIDs.contains("bored"))
+        #expect(wantIDs.contains("lose-a-friend"))
+        #expect(wantIDs.contains("lose-a-best-friend"))
+        let chat = try #require(catalog.definition(for: id("chat-with-a-friend")))
+        #expect(
+            chat.trigger
+                == .interactionCompleted(
+                    itemDefinitionID: ItemDefinitionID("social:chat"),
+                    interactionDefinitionID: InteractionDefinitionID("chat")
+                )
+        )
+        let lifetimeWantID = try #require(LifetimeWantID("best-friend-goal"))
+        let goal = try #require(catalog.lifetimeWantDefinition(for: lifetimeWantID))
+        #expect(goal.eventID == (try event("best-friend-made")))
+        #expect(goal.requiredMemoryCount == 1)
+    }
+
     @Test func catalogRejectsInvalidContent() throws {
         func decode(_ entry: String) throws {
             _ = try WantFearCatalog(xmlData: Data("<swaf>\(entry)</swaf>".utf8))
