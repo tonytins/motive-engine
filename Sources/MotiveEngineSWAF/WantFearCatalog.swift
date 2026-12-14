@@ -104,7 +104,7 @@ public struct WantFearDefinition: Equatable, Sendable {
 
     /// Creates validated want or fear content.
     ///
-    /// - Throws: `WantFearDefinitionError` for an empty name, an
+    /// - Throws: ``WantFearDefinitionError`` for an empty name, an
     ///   interaction trigger without identifiers, a motive level outside
     ///   `0...100`, non-finite or negative base weight, non-finite tag or
     ///   motive weights, or out-of-range points.
@@ -233,8 +233,8 @@ public struct WantFearCatalog: Sendable {
     /// Parses a catalog from XML matching `schema/swaf.xsd`.
     ///
     /// - Throws: An XML parsing error for malformed content,
-    ///   `WantFearCatalogError` for unknown motives or duplicate IDs, and
-    ///   `WantFearDefinitionError` for invalid content.
+    ///   ``WantFearCatalogError`` for unknown motives or duplicate IDs, and
+    ///   ``WantFearDefinitionError`` for invalid content.
     public init(xmlData: Data) throws {
         let root = try SWAFXMLDocument.parse(xmlData)
         guard root.name == "swaf" else {

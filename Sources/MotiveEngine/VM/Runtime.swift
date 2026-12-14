@@ -198,7 +198,7 @@ struct Interpreter {
     ///
     /// Host values become immutable globals. Host functions are declared by
     /// qualified name and arity; calls are recorded in `hostCalls` and
-    /// return `None`.
+    /// return ``None``.
     init(
         instructions: [Instruction],
         hostValues: [String: HostValue] = [:],

@@ -4,7 +4,7 @@ import Foundation
 public enum Lexer {
     /// Splits source into tokens, ending with an `endOfInput` token.
     ///
-    /// - Throws: `LexError` for invalid numbers, unterminated strings, or
+    /// - Throws: ``LexError`` for invalid numbers, unterminated strings, or
     ///   unexpected characters.
     public static func tokenize(_ source: String) throws -> [Token] {
         var scanner = Scanner(source: source)
@@ -15,7 +15,7 @@ public enum Lexer {
 /// The stateful cursor that walks source text one character at a time.
 ///
 /// Comments are stripped here rather than surfaced as tokens. `//` and `#`
-/// both start a line comment, and `REM` does too, case-insensitively, as a
+/// both start a line comment, and ``REM`` does too, case-insensitively, as a
 /// nod back to BASIC.
 private struct Scanner {
     private let characters: [Character]

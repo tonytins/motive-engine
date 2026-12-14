@@ -33,7 +33,7 @@ public struct BuffContext: Sendable {
 ///
 /// A rule reports per-second motive signals for a context. It must be pure:
 /// the same context returns the same signals, and evaluating a rule does not
-/// change any state. `BuffSystem` applies the signals over elapsed time.
+/// change any state. ``BuffSystem`` applies the signals over elapsed time.
 public protocol BuffRule: Sendable {
     /// The stable identity used for ordering and attribution.
     var id: BuffID { get }
@@ -61,7 +61,7 @@ public enum BuffError: Error, Equatable, Sendable {
 
 /// A buff that applies fixed signals to one Sim for a limited time.
 ///
-/// Timed buffs are instance state stored on `SimStateData`, unlike rules,
+/// Timed buffs are instance state stored on ``SimStateData``, unlike rules,
 /// which hold no state. Start one with `SimulationCommand.applyBuff`.
 public struct TimedBuff: Equatable, Sendable {
     /// The stable identity. A Sim has at most one timed buff per ID.
@@ -92,7 +92,7 @@ public struct TimedBuff: Equatable, Sendable {
 
 /// Buff rules ordered by stable identity.
 public struct BuffRuleSet: Sendable {
-    /// Rules sorted by `BuffID`.
+    /// Rules sorted by ``BuffID``.
     public let rules: [any BuffRule]
 
     /// Creates an empty rule set that applies no buffs.
@@ -154,7 +154,7 @@ public struct BuffEvaluation: Equatable, Sendable {
 public enum BuffSystem {
     /// Evaluates every rule and timed buff for one Sim and applies their signals.
     ///
-    /// Rules run in `BuffID` order. Rules that return no signals are omitted
+    /// Rules run in ``BuffID`` order. Rules that return no signals are omitted
     /// from the effects. Each of the Sim's timed buffs applies only for its
     /// remaining time, then expires. All changes are summed before the
     /// result is clamped, so the motive result does not depend on order.

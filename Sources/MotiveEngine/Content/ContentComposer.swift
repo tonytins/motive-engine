@@ -76,9 +76,9 @@ public enum ContentComposer {
     /// dependency. When several packs override one definition, the latest in
     /// load order wins and the conflict is reported.
     ///
-    /// - Throws: `ContentPackError` for duplicate packs, missing dependencies,
+    /// - Throws: ``ContentPackError`` for duplicate packs, missing dependencies,
     ///   dependency cycles, or invalid, undeclared, or unfulfilled overrides,
-    ///   and `ItemDefinitionCatalogError` for duplicate definitions.
+    ///   and ``ItemDefinitionCatalogError`` for duplicate definitions.
     public static func compose(_ packs: [ContentPack]) throws -> ContentComposition {
         let ordered = try loadOrder(of: packs)
         var definitionsByID: [ItemDefinitionID: ItemDefinition] = [:]

@@ -11,6 +11,9 @@ public protocol StringIdentifier: Codable, Hashable, Sendable {
 }
 
 extension StringIdentifier {
+    /// Decodes a nonempty string as this identifier type.
+    ///
+    /// - Throws: `DecodingError` if the value is not a string or is empty.
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         let rawValue = try container.decode(String.self)
@@ -23,6 +26,7 @@ extension StringIdentifier {
         self = identifier
     }
 
+    /// Encodes this identifier as a single string.
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(rawValue)

@@ -70,14 +70,23 @@ public enum BinaryOperator: String, Sendable, Equatable, CaseIterable {
 
     // Short spellings kept for source compatibility with earlier clients.
 
+    /// The spelling formerly used for ``subtract``.
     public static var sub: Self { .subtract }
+    /// The spelling formerly used for ``multiply``.
     public static var mul: Self { .multiply }
+    /// The spelling formerly used for ``divide``.
     public static var div: Self { .divide }
+    /// The spelling formerly used for ``equal``.
     public static var eq: Self { .equal }
+    /// The spelling formerly used for ``notEqual``.
     public static var neq: Self { .notEqual }
+    /// The spelling formerly used for ``lessThan``.
     public static var lt: Self { .lessThan }
+    /// The spelling formerly used for ``lessThanOrEqual``.
     public static var lte: Self { .lessThanOrEqual }
+    /// The spelling formerly used for ``greaterThan``.
     public static var gt: Self { .greaterThan }
+    /// The spelling formerly used for ``greaterThanOrEqual``.
     public static var gte: Self { .greaterThanOrEqual }
 }
 
@@ -108,6 +117,7 @@ public indirect enum Statement: Sendable, Equatable {
     case throwValue(Expression)
     case returnValue(Expression?)
 
+    /// Returns whether two statements contain equivalent data.
     public static func == (lhs: Statement, rhs: Statement) -> Bool {
         switch (lhs, rhs) {
         case let (.value(ln, lm, le), .value(rn, rm, re)):

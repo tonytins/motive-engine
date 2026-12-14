@@ -90,8 +90,8 @@ public enum SimulationSessionError: Error, Equatable, Sendable {
 /// boundary.
 ///
 /// Failing interaction scripts are tracked in `contentHealth` according to
-/// the session's `ScriptFailurePolicy`. Disabling whole packs requires a
-/// session created from a `ContentComposition`.
+/// the session's ``ScriptFailurePolicy``. Disabling whole packs requires a
+/// session created from a ``ContentComposition``.
 public struct SimulationSession: Sendable {
     /// The current validated state.
     public private(set) var state: SimulationState
@@ -113,7 +113,7 @@ public struct SimulationSession: Sendable {
     /// not packs.
     ///
     /// - Throws: `ItemDefinitionCatalogError.missingDefinition` when a placed
-    ///   item uses an unknown definition, or `SimulationSessionError` when an
+    ///   item uses an unknown definition, or ``SimulationSessionError`` when an
     ///   active action does not refer to an item on the Sim's current lot or
     ///   the content health is invalid.
     public init(
@@ -251,8 +251,13 @@ public struct SimulationSession: Sendable {
     /// Sims are processed in stable-ID order. Commands are applied in the
     /// order supplied, and a command error leaves the session unchanged.
     ///
+    /// - Parameters:
+    ///   - elapsedSeconds: The simulated time to advance. It must be finite
+    ///     and nonnegative.
+    ///   - commands: Commands to apply before the simulation phases run.
+    /// - Returns: The state snapshot, events, and ordered action results.
     /// - Throws: `MotiveLevelsError.invalidElapsedSeconds` for invalid time,
-    ///   catalog errors for invalid references, and `SimulationSessionError`
+    ///   catalog errors for invalid references, and ``SimulationSessionError``
     ///   for invalid commands or action references.
     @discardableResult
     public mutating func step(

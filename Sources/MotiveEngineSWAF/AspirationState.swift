@@ -135,7 +135,7 @@ public struct AspirationState: Equatable, Sendable {
     /// The seed makes every roll repeatable. Board entries are checked
     /// against the catalog when an operation uses them.
     ///
-    /// - Throws: `AspirationError` if aspiration is non-finite or outside
+    /// - Throws: ``AspirationError`` if aspiration is non-finite or outside
     ///   `0...100`, reward points are negative, an entry appears twice, or
     ///   an entry's age is negative or non-finite.
     public init(

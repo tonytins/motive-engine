@@ -43,6 +43,7 @@ public enum Instruction: Sendable, Equatable {
     case stateDeclaration(name: String, body: [Instruction])
     case transition(to: String)
 
+    /// Returns whether two instructions contain equivalent data.
     public static func == (lhs: Instruction, rhs: Instruction) -> Bool {
         switch (lhs, rhs) {
         case let (.pushNumber(l), .pushNumber(r)): l == r
@@ -130,6 +131,7 @@ extension Instruction: Codable {
         case transition = "state"
     }
 
+    /// Encodes the opcode name and the instruction data that follows it.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.unkeyedContainer()
         switch self {
@@ -236,6 +238,9 @@ extension Instruction: Codable {
         }
     }
 
+    /// Decodes an instruction and its opcode-specific data.
+    ///
+    /// - Throws: A decoding error if the opcode or its fields are malformed.
     public init(from decoder: Decoder) throws {
         var container = try decoder.unkeyedContainer()
         let rawOpcode = try container.decode(String.self)
@@ -530,6 +535,7 @@ extension MatchPattern: Codable {
         case wildcard
     }
 
+    /// Encodes the pattern tag and any pattern value.
     public func encode(to encoder: Encoder) throws {
         var container = encoder.unkeyedContainer()
         switch self {
@@ -552,6 +558,9 @@ extension MatchPattern: Codable {
         }
     }
 
+    /// Decodes a match pattern and its optional value.
+    ///
+    /// - Throws: A decoding error if the tag or pattern value is malformed.
     public init(from decoder: Decoder) throws {
         var container = try decoder.unkeyedContainer()
         let tag = try container.decode(Tag.self)

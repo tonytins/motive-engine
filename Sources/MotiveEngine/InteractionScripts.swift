@@ -18,8 +18,8 @@ public struct InteractionScript: Equatable, Sendable {
     /// than when a Sim first uses the interaction. Arguments computed at run
     /// time are still checked by `InteractionScriptSystem.evaluate`.
     ///
-    /// - Throws: Lexer, parser, or `ProgramError` values for invalid source,
-    ///   or `InteractionScriptError` for a reserved `effect` module or an
+    /// - Throws: Lexer, parser, or ``ProgramError`` values for invalid source,
+    ///   or ``InteractionScriptError`` for a reserved `effect` module or an
     ///   invalid literal `effect.fulfill` call.
     public init(source: String, using frontend: any Frontend = RobustaFrontend()) throws {
         let instructions = try RobustaCompiler.validatedInstructions(source, using: frontend)
@@ -185,8 +185,8 @@ public enum InteractionScriptSystem {
     /// caller's responsibility. The same script and input always produce the
     /// same result.
     ///
-    /// - Throws: `RuntimeError` when the script fails, including the VM's
-    ///   instruction limit, or `InteractionScriptError` for invalid effects.
+    /// - Throws: ``RuntimeError`` when the script fails, including the VM's
+    ///   instruction limit, or ``InteractionScriptError`` for invalid effects.
     public static func evaluate(
         _ script: InteractionScript,
         input: InteractionScriptInput

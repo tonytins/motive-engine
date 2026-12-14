@@ -32,7 +32,7 @@ public struct InteractionItemSnapshot: Equatable, Sendable {
     /// A zero capacity represents an item that currently has no usable
     /// interaction slots.
     ///
-    /// - Throws: `InteractionItemSnapshotError` if capacity or occupancy
+    /// - Throws: ``InteractionItemSnapshotError`` if capacity or occupancy
     ///   is negative.
     public init(
         itemInstanceID: ItemInstanceID,

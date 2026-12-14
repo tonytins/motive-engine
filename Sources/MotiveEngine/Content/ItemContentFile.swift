@@ -65,7 +65,7 @@ struct ItemContentFile {
         }
     }
 
-    /// Converts a motive-to-rate map into signals in `MotiveType` order.
+    /// Converts a motive-to-rate map into signals in ``MotiveType`` order.
     private static func signals(_ rates: [String: Double]?) throws -> [MotiveSignal] {
         guard let rates else {
             return []

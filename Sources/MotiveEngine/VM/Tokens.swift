@@ -29,7 +29,7 @@ public enum TokenKind: Sendable, Equatable {
 ///
 /// Cases whose Swift name would collide with a Swift keyword carry an
 /// explicit raw value instead of a backtick-escaped case name, matching how
-/// `Trilean` avoided the same collision.
+/// ``Trilean`` avoided the same collision.
 public enum Keyword: String, Sendable, Equatable, CaseIterable {
     case mod
     case state

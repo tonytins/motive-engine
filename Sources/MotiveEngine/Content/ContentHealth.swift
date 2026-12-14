@@ -45,7 +45,7 @@ public struct ScriptFailurePolicy: Equatable, Sendable {
 
     /// Creates a policy.
     ///
-    /// - Throws: `ScriptFailurePolicyError` for a cooldown that is not
+    /// - Throws: ``ScriptFailurePolicyError`` for a cooldown that is not
     ///   positive and finite, or a count below one.
     public init(
         cooldownSeconds: Double,

@@ -67,9 +67,9 @@ public struct LotLayout: Equatable, Sendable {
     /// Creates a validated layout.
     ///
     /// Positions are checked against the size, and Sims against items, when
-    /// the layout becomes a `SimulationState`.
+    /// the layout becomes a ``SimulationState``.
     ///
-    /// - Throws: `LotLayoutError` for a size that isn't positive, a duplicate
+    /// - Throws: ``LotLayoutError`` for a size that isn't positive, a duplicate
     ///   item or Sim ID, or an empty Sim name.
     public init(
         size: GridSize,
@@ -102,8 +102,8 @@ public struct LotLayout: Equatable, Sendable {
 
     /// Parses and validates a layout from XML matching `schema/lot.xsd`.
     ///
-    /// - Throws: An XML parsing error for malformed content, `LotLayoutError`
-    ///   for invalid values or an unknown motive name, and `MotiveLevelsError`
+    /// - Throws: An XML parsing error for malformed content, ``LotLayoutError``
+    ///   for invalid values or an unknown motive name, and ``MotiveLevelsError``
     ///   for missing or non-finite motive levels.
     public init(xmlData: Data) throws {
         let root = try XMLContentDocument.parse(xmlData)
@@ -201,7 +201,7 @@ public struct LotLayout: Equatable, Sendable {
     ///   - missingContent: Whether a placement whose definition isn't in the
     ///     catalog is an error (the default) or is skipped and reported.
     /// - Throws: `LotLayoutError.missingDefinition` under `.reject`, and
-    ///   `LotStateError`, `HouseholdStateError`, or `SimulationStateError` when
+    ///   ``LotStateError``, ``HouseholdStateError``, or ``SimulationStateError`` when
     ///   positions fall outside the lot or Sims overlap.
     public func makeState(
         lotID: LotID,

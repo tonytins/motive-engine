@@ -109,7 +109,7 @@ public struct MotiveLevels: Equatable, Sendable {
 
     /// Creates a complete motive snapshot, clamping finite values to `0...100`.
     ///
-    /// - Throws: `MotiveLevelsError` if any motive is missing or has a
+    /// - Throws: ``MotiveLevelsError`` if any motive is missing or has a
     ///   non-finite value.
     public init(levels: [MotiveType: Double]) throws {
         let missingMotives = MotiveType.allCases.filter { levels[$0] == nil }
@@ -139,7 +139,7 @@ public struct MotiveLevels: Equatable, Sendable {
         levels[motiveType, default: Self.minimumValue]
     }
 
-    /// The lowest motive, using `MotiveType` declaration order to break ties.
+    /// The lowest motive, using ``MotiveType`` declaration order to break ties.
     ///
     /// This query checks every motive and is O(number of motive types).
     public var lowest: (motiveType: MotiveType, level: Double) {
@@ -181,7 +181,7 @@ public enum MotiveSystem {
     ///
     /// Negative signals drain motives. Results are clamped to `0...100`.
     ///
-    /// - Throws: `MotiveLevelsError` if elapsed time or a signal strength
+    /// - Throws: ``MotiveLevelsError`` if elapsed time or a signal strength
     ///   is invalid, or signal arithmetic produces an undefined value.
     public static func fulfill(
         _ levels: MotiveLevels,

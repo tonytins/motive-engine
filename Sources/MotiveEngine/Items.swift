@@ -177,7 +177,7 @@ public struct InteractionDefinition: Equatable, Sendable {
 
     /// Creates interaction content with explicit advertised and applied values.
     ///
-    /// - Throws: `InteractionDefinitionError` when the name is empty, the
+    /// - Throws: ``InteractionDefinitionError`` when the name is empty, the
     ///   duration is not positive and finite, or a strength is not finite.
     public init(
         id: InteractionDefinitionID,

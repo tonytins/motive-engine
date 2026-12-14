@@ -48,7 +48,7 @@ public struct ContentPackManifest: Equatable, Sendable {
 
     /// Creates a validated manifest.
     ///
-    /// - Throws: `ContentPackError` for an empty name, an unsupported format
+    /// - Throws: ``ContentPackError`` for an empty name, an unsupported format
     ///   version, a dependency on itself, duplicate dependencies or overrides,
     ///   or an override that is not qualified with another pack's ID.
     public init(
@@ -89,7 +89,7 @@ public struct ContentPackManifest: Equatable, Sendable {
     /// Parses and validates a `pack.xml` manifest.
     ///
     /// - Throws: An XML parsing error for malformed content, or
-    ///   `ContentPackError` for invalid values.
+    ///   ``ContentPackError`` for invalid values.
     public init(xmlData: Data) throws {
         let element = try XMLContentDocument.parse(xmlData)
         guard element.name == "pack" else {

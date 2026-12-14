@@ -11,7 +11,7 @@ public struct RobustaFrontend: Frontend {
 
     /// Tokenizes and parses a complete program.
     ///
-    /// - Throws: `LexError` or `ParseError` for invalid source.
+    /// - Throws: ``LexError`` or ``ParseError`` for invalid source.
     public func parse(_ source: String) throws -> [Statement] {
         var parser = try Parser(tokens: Lexer.tokenize(source))
         return try parser.parseProgram()

@@ -2,7 +2,7 @@ import Foundation
 
 /// A loaded content pack: its manifest, item definitions, and files.
 ///
-/// Definitions keep the IDs written in the pack. `ContentComposer` qualifies
+/// Definitions keep the IDs written in the pack. ``ContentComposer`` qualifies
 /// them with the pack ID when packs are combined.
 public struct ContentPack: Sendable {
     /// The manifest file name at the root of every pack.
@@ -39,7 +39,7 @@ public struct ContentPack: Sendable {
     ///
     /// - Throws: `ContentPackError.invalidFile` for a missing manifest, a
     ///   malformed or invalid file, a missing script, or a script that fails
-    ///   to compile; other `ContentPackError` values for an invalid manifest.
+    ///   to compile; other ``ContentPackError`` values for an invalid manifest.
     public init(loadingFrom source: any ContentSource) throws {
         guard let manifestData = try source.data(atPath: Self.manifestPath) else {
             throw ContentPackError.invalidFile(nil, path: Self.manifestPath, reason: "The pack has no manifest.")

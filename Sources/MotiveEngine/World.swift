@@ -123,7 +123,7 @@ public struct LotState: Equatable, Sendable {
 
     /// Creates a lot and validates its bounds and item placements.
     ///
-    /// - Throws: `LotStateError` if the dimensions are nonpositive, an item
+    /// - Throws: ``LotStateError`` if the dimensions are nonpositive, an item
     ///   lies outside the grid, or an item identity is duplicated.
     public init(id: LotID, bounds: GridSize, placedItems: [PlacedItem]) throws {
         guard bounds.width > 0, bounds.height > 0 else {
@@ -214,7 +214,7 @@ public struct SimulationState: Equatable, Sendable {
     /// A household can have members on different lots, and a Sim may have
     /// no current lot.
     ///
-    /// - Throws: `SimulationStateError` for duplicate entity IDs, missing
+    /// - Throws: ``SimulationStateError`` for duplicate entity IDs, missing
     ///   references, or invalid household membership.
     public init(
         sims: [SimStateData],
