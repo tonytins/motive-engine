@@ -91,12 +91,17 @@ struct ContentPackTests {
         }
     }
 
-    @Test func manifestsRejectUnknownXMLFieldsAndExternalEntities() throws {
-        #expect(throws: Error.self) {
-            try ContentPackManifest(xmlData: Data(
-                #"<pack id="base" name="Base" version="1" surprise="true"/>"#.utf8
-            ))
-        }
+    @Test func manifestsIgnoreUnknownXMLFieldsAndRejectExternalEntities() throws {
+        let manifest = try ContentPackManifest(xmlData: Data(
+            #"""
+            <pack id="base" name="Base" version="1" surprise="true">
+              <future><dependencies><pack id="ignored"/></dependencies></future>
+              <dependencies><pack id="mod" extra="true"/></dependencies>
+            </pack>
+            """#.utf8
+        ))
+        #expect(manifest.dependencies == [try packID("mod")])
+
         #expect(throws: Error.self) {
             try ContentPackManifest(xmlData: Data(
                 #"""

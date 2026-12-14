@@ -10,6 +10,10 @@ from Sims 1-style to Sims 3-style can build on, with content that modders
 can extend safely. The engine reports what happens; games decide how to
 show it. Read this file first, then `docs/`.
 
+**The API is still subject to change.** Motive Engine is pre-1.0, so keep
+format versions at 1 and make changes forward-compatible instead of raising a
+version for every change.
+
 ## 1. Orientation (5 minutes)
 
 | Read | Why |

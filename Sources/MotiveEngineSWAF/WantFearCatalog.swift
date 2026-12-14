@@ -234,6 +234,9 @@ public struct WantFearCatalog: Sendable {
 
     /// Parses a catalog from XML matching `schema/swaf.xsd`.
     ///
+    /// Unknown elements, attributes, and text are ignored so a catalog
+    /// written for a newer engine still loads when its known parts are valid.
+    ///
     /// - Throws: An XML parsing error for malformed content,
     ///   ``WantFearCatalogError`` for unknown motives or duplicate want/fear
     ///   IDs, ``WantFearDefinitionError`` for invalid wants or fears,
@@ -242,15 +245,10 @@ public struct WantFearCatalog: Sendable {
     public init(xmlData: Data) throws {
         let root = try SWAFXMLDocument.parse(xmlData)
         guard root.name == "swaf" else {
-            throw SWAFXMLError.unexpectedElement(root.name, parent: "document")
+            throw SWAFXMLError.unexpectedRoot(root.name, expected: "swaf")
         }
-        try root.validate(
-            attributes: SWAFXMLDocument.editorSchemaAttributes,
-            children: ["entry", "lifetime-wants"]
-        )
         let lifetimeWants: [LifetimeWantDefinition]
         if let container = try root.optionalChild("lifetime-wants") {
-            try container.validate(attributes: [], children: ["lifetime-want"])
             lifetimeWants = try container.childElements(named: "lifetime-want")
                 .map(LifetimeWantDefinition.decode(from:))
         } else {
@@ -282,11 +280,6 @@ public struct WantFearCatalog: Sendable {
 
 private extension WantFearCatalog {
     static func definition(from element: SWAFXMLElement) throws -> WantFearDefinition {
-        try element.validate(
-            attributes: ["id", "kind", "name", "weight", "reward-points"],
-            children: ["required-tags", "tag-weights", "motive-weights", "trigger"]
-        )
-
         let idValue = try element.requiredAttribute("id")
         guard let id = WantFearID(idValue) else {
             throw SWAFXMLError.invalidValue(idValue, element: element.name, attribute: "id")
@@ -306,9 +299,7 @@ private extension WantFearCatalog {
 
         let requiredTags: Set<SWAFTag>
         if let tags = try element.optionalChild("required-tags") {
-            try tags.validate(attributes: [], children: ["tag"])
             requiredTags = try Set(tags.childElements(named: "tag").map { tagElement in
-                try tagElement.validate(attributes: ["value"], children: [])
                 let rawValue = try tagElement.requiredAttribute("value")
                 guard let tag = SWAFTag(rawValue) else {
                     throw SWAFXMLError.invalidValue(rawValue, element: tagElement.name, attribute: "value")
@@ -321,9 +312,7 @@ private extension WantFearCatalog {
 
         var tagWeights: [SWAFTag: Double] = [:]
         if let weights = try element.optionalChild("tag-weights") {
-            try weights.validate(attributes: [], children: ["tag"])
             for tagElement in weights.childElements(named: "tag") {
-                try tagElement.validate(attributes: ["value", "weight"], children: [])
                 let rawTag = try tagElement.requiredAttribute("value")
                 guard let tag = SWAFTag(rawTag) else {
                     throw WantFearDefinitionError.invalidWeight(id)
@@ -337,9 +326,7 @@ private extension WantFearCatalog {
 
         var motiveWeights: [MotiveType: Double] = [:]
         if let weights = try element.optionalChild("motive-weights") {
-            try weights.validate(attributes: [], children: ["motive"])
             for motiveElement in weights.childElements(named: "motive") {
-                try motiveElement.validate(attributes: ["name", "weight"], children: [])
                 let rawMotive = try motiveElement.requiredAttribute("name")
                 let motive = try motiveType(rawMotive)
                 let weight = try doubleAttribute("weight", from: motiveElement)
@@ -363,23 +350,25 @@ private extension WantFearCatalog {
     }
 
     static func trigger(from element: SWAFXMLElement, id: WantFearID) throws -> WantFearTrigger {
-        try element.validate(
-            attributes: [],
-            children: ["event", "interaction-completed", "motive-below"]
-        )
-        guard element.children.count == 1, let child = element.children.first else {
+        let triggers = element.children.filter { child in
+            switch child.name {
+            case "event", "interaction-completed", "motive-below":
+                true
+            default:
+                false
+            }
+        }
+        guard triggers.count == 1, let child = triggers.first else {
             throw WantFearDefinitionError.invalidTrigger(id)
         }
         switch child.name {
         case "event":
-            try child.validate(attributes: ["id"], children: [])
             let rawValue = try child.requiredAttribute("id")
             guard let event = GameEventID(rawValue) else {
                 throw SWAFXMLError.invalidValue(rawValue, element: child.name, attribute: "id")
             }
             return .gameEvent(event)
         case "interaction-completed":
-            try child.validate(attributes: ["item-definition", "interaction"], children: [])
             let itemDefinitionID: ItemDefinitionID?
             if let rawValue = child.optionalAttribute("item-definition") {
                 guard let value = ItemDefinitionID(rawValue) else {
@@ -403,7 +392,6 @@ private extension WantFearCatalog {
                 interactionDefinitionID: interactionDefinitionID
             )
         case "motive-below":
-            try child.validate(attributes: ["name", "level"], children: [])
             let rawMotive = try child.requiredAttribute("name")
             return .motiveBelow(
                 try motiveType(rawMotive),

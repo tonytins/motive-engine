@@ -274,7 +274,9 @@ remain game-specific policy.
 ## Content packs
 
 Base content, expansions, and mods all load as content packs, so the engine
-treats them the same way. An unpacked pack is a folder:
+treats them the same way. The XML readers ignore unknown elements, attributes,
+and text so content for a newer engine still loads when its known parts are
+valid. An unpacked pack is a folder:
 
 ```text
 my-mod/

@@ -223,7 +223,7 @@ motives:
 ```xml
 <lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
-     version="2" width="8" height="6" household="newbie">
+     width="8" height="6" household="newbie">
   <items>
     <item id="fridge" definition="base:fridge" x="0" y="0"/>
     <item id="radio" definition="kitchen-plus:radio" x="3" y="1"/>
@@ -258,13 +258,11 @@ motives:
 ```
 
 An optional `household` assigns every Sim in the layout to that household.
-Layouts without a `version` attribute are version 1. Version 2 adds the
-optional `relationships` section, which stores directed pairs with values from
+The optional `relationships` section stores directed pairs with values from
 0 to 100. `from` is the Sim whose score this is; `to` is the other Sim.
 Direction matters, and an omitted pair is treated as neutral (50) for social
 interactions. Every endpoint must name a Sim in the layout, and each directed
-pair may appear once. Older readers reject version 2 rather than silently
-ignoring relationships. The older per-Sim `relationship` attribute is retained
+pair may appear once. The older per-Sim `relationship` attribute is retained
 for compatibility but remains ignored; it has no target and is not converted
 into a pair.
 If a layout places an item from a pack that isn't loaded, the game decides

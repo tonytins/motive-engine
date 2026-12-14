@@ -135,11 +135,6 @@ public enum LifetimeWantError: Error, Equatable, Sendable {
 
 extension LifetimeWantDefinition {
     static func decode(from element: SWAFXMLElement) throws -> LifetimeWantDefinition {
-        try element.validate(
-            attributes: ["id", "name", "event", "required-memories"],
-            children: ["recommendation-tags"]
-        )
-
         let rawID = try element.requiredAttribute("id")
         guard let id = LifetimeWantID(rawID) else {
             throw SWAFXMLError.invalidValue(rawID, element: element.name, attribute: "id")
@@ -156,9 +151,7 @@ extension LifetimeWantDefinition {
 
         let recommendationTags: Set<SWAFTag>
         if let tags = try element.optionalChild("recommendation-tags") {
-            try tags.validate(attributes: [], children: ["tag"])
             recommendationTags = try Set(tags.childElements(named: "tag").map { tagElement in
-                try tagElement.validate(attributes: ["value"], children: [])
                 let rawValue = try tagElement.requiredAttribute("value")
                 guard let tag = SWAFTag(rawValue) else {
                     throw SWAFXMLError.invalidValue(rawValue, element: tagElement.name, attribute: "value")

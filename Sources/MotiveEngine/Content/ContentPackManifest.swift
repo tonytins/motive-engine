@@ -88,24 +88,21 @@ public struct ContentPackManifest: Equatable, Sendable {
 
     /// Parses and validates a `pack.xml` manifest.
     ///
+    /// Unknown elements, attributes, and text are ignored so a manifest
+    /// written for a newer engine still loads when its known parts are valid.
+    ///
     /// - Throws: An XML parsing error for malformed content, or
     ///   ``ContentPackError`` for invalid values.
     public init(xmlData: Data) throws {
         let element = try XMLContentDocument.parse(xmlData)
         guard element.name == "pack" else {
-            throw XMLContentError.unexpectedElement(element.name, parent: "document")
+            throw XMLContentError.unexpectedRoot(element.name, expected: "pack")
         }
-        try element.validate(
-            attributes: Set(["id", "name", "version"]).union(XMLContentElement.editorSchemaAttributes),
-            children: ["dependencies", "overrides"]
-        )
 
         let dependencies: [ContentPackID]
         if let container = try element.optionalChild("dependencies") {
-            try container.validate(attributes: [], children: ["pack"])
             dependencies = try container.childElements(named: "pack").map { dependency in
-                try dependency.validate(attributes: ["id"], children: [])
-                return try Self.packID(dependency.requiredAttribute("id"), element: dependency.name)
+                try Self.packID(dependency.requiredAttribute("id"), element: dependency.name)
             }
         } else {
             dependencies = []
@@ -113,9 +110,7 @@ public struct ContentPackManifest: Equatable, Sendable {
 
         let overrides: [ItemDefinitionID]
         if let container = try element.optionalChild("overrides") {
-            try container.validate(attributes: [], children: ["item"])
             overrides = try container.childElements(named: "item").map { item in
-                try item.validate(attributes: ["id"], children: [])
                 let rawValue = try item.requiredAttribute("id")
                 guard let definitionID = ItemDefinitionID(rawValue) else {
                     throw XMLContentError.invalidValue(rawValue, element: item.name, attribute: "id")

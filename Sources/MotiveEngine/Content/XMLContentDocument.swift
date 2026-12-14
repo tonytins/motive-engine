@@ -4,11 +4,6 @@ import FoundationXML
 #endif
 
 final class XMLContentElement {
-    static let editorSchemaAttributes: Set<String> = [
-        "xmlns:xsi",
-        "xsi:noNamespaceSchemaLocation",
-    ]
-
     let name: String
     let attributes: [String: String]
     private(set) var children: [XMLContentElement] = []
@@ -17,22 +12,6 @@ final class XMLContentElement {
     init(name: String, attributes: [String: String]) {
         self.name = name
         self.attributes = attributes
-    }
-
-    func validate(
-        attributes allowedAttributes: Set<String>,
-        children allowedChildren: Set<String>,
-        allowsText: Bool = false
-    ) throws {
-        for attribute in attributes.keys where !allowedAttributes.contains(attribute) {
-            throw XMLContentError.unexpectedAttribute(attribute, element: name)
-        }
-        for child in children where !allowedChildren.contains(child.name) {
-            throw XMLContentError.unexpectedElement(child.name, parent: name)
-        }
-        guard allowsText || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw XMLContentError.unexpectedText(element: name)
-        }
     }
 
     func requiredAttribute(_ attribute: String) throws -> String {
@@ -176,11 +155,9 @@ enum XMLContentError: Error, CustomStringConvertible {
     case malformedDocument
     case entityDeclarationNotAllowed
     case missingAttribute(String, element: String)
-    case unexpectedAttribute(String, element: String)
     case missingElement(String, parent: String)
     case duplicateElement(String, parent: String)
-    case unexpectedElement(String, parent: String)
-    case unexpectedText(element: String)
+    case unexpectedRoot(String, expected: String)
     case invalidValue(String, element: String, attribute: String)
     case invalidTextValue(String, element: String)
 
@@ -192,16 +169,12 @@ enum XMLContentError: Error, CustomStringConvertible {
             "XML entity declarations are not allowed."
         case let .missingAttribute(attribute, element):
             "Element '\(element)' is missing the '\(attribute)' attribute."
-        case let .unexpectedAttribute(attribute, element):
-            "Element '\(element)' has an unexpected '\(attribute)' attribute."
         case let .missingElement(child, parent):
             "Element '\(parent)' is missing the '\(child)' element."
         case let .duplicateElement(child, parent):
             "Element '\(parent)' has more than one '\(child)' element."
-        case let .unexpectedElement(child, parent):
-            "Element '\(parent)' has an unexpected '\(child)' child."
-        case let .unexpectedText(element):
-            "Element '\(element)' cannot contain text."
+        case let .unexpectedRoot(actual, expected):
+            "Expected the document root to be '\(expected)', but found '\(actual)'."
         case let .invalidValue(value, element, attribute):
             "Element '\(element)' has an invalid '\(attribute)' value '\(value)'."
         case let .invalidTextValue(value, element):

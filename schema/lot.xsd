@@ -27,12 +27,6 @@
       <xs:maxInclusive value="100"/>
     </xs:restriction>
   </xs:simpleType>
-  <xs:simpleType name="lotFormatVersion">
-    <xs:restriction base="xs:positiveInteger">
-      <xs:minInclusive value="1"/>
-      <xs:maxInclusive value="2"/>
-    </xs:restriction>
-  </xs:simpleType>
   <xs:complexType name="motiveLevels">
     <xs:sequence>
       <xs:element name="motive" minOccurs="0" maxOccurs="6">
@@ -102,7 +96,6 @@
       <xs:attribute name="width" type="xs:positiveInteger" use="required"/>
       <xs:attribute name="height" type="xs:positiveInteger" use="required"/>
       <xs:attribute name="household" type="identifier"/>
-      <xs:attribute name="version" type="lotFormatVersion"/>
     </xs:complexType>
     <xs:unique name="uniqueItemIDs">
       <xs:selector xpath="items/item"/>

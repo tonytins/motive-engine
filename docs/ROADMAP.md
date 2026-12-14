@@ -198,9 +198,9 @@ Beta needs the ranked work, about 84–172 hours.
       milestones, and SWAF memories.
 
 Relationship values are not yet `Codable`; save serialization remains in
-Sobu. Lot layouts without a version are version 1. Version 2 marks the
-optional relationship section so older readers reject it rather than
-silently losing the data.
+Sobu. Lot layouts have one format: the relationship section is optional, and
+an omitted pair means neutral 50. Older readers ignore unknown fields rather
+than rejecting the file.
 
 ### Sobu: Save and change the world
 
@@ -242,8 +242,9 @@ Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-14 | minor | XML content readers ignore unknown elements, attributes, and text so older engines can read newer content. Lot layouts return to one unversioned format; relationship pairs no longer require a version bump. The API remains pre-1.0, so format versions stay at 1. |
 | 2026-12-14 | minor | Yamanote complete: NewbieHouse loads a standalone `swaf.xml`, keeps one goal state per Sim, raises directed friendships through explicit commands, reports friend and best-friend milestones, records targeted memories, and shows lifetime-goal completion, related-want scoring, and fear losses. Yamanote is 100% complete with no open estimate. |
-| 2026-12-14 | minor | Yamanote core: added code-supplied Sim-targeted interactions, two-party reservations and routing, validated directed relationship state, relationship-scaled social effects, and optional lot relationship pairs in format version 2. Missing pairs use neutral 50; the legacy per-Sim field stays ignored. The alpha socializing gate now passes. Yamanote is 80% complete with 8–16 hours estimated for the NewbieHouse SWAF demonstration. |
+| 2026-12-14 | minor | Yamanote core: added code-supplied Sim-targeted interactions, two-party reservations and routing, validated directed relationship state, relationship-scaled social effects, and optional lot relationship pairs. Missing pairs use neutral 50; the legacy per-Sim field stays ignored. The alpha socializing gate now passes. Yamanote is 80% complete with 8–16 hours estimated for the NewbieHouse SWAF demonstration. |
 | 2026-12-14 | minor | SWAF entries now use one reward-point value for the aspiration meter and reward balance. Related wants tied to the selected lifetime want earn a 50% reward-point bonus; profiles may allow fear losses below zero. Nishi-Kyushu is 92% complete with 8–16 hours estimated for content-pack integration. |
 | 2026-12-14 | minor | Targeted SWAF entries and memory-backed lifetime wants are implemented. Nishi-Kyushu is 83% complete with 8–16 hours estimated for content-pack integration; related-wish bonus scoring remains owner-deferred and unestimated. |
 | 2026-12-14 | minor | Added DocC landing pages and tutorial collections for both library products, with compiled snippets and one dedicated credits section. Public comments use project terminology rather than repeated era and work-style comparisons. |

@@ -30,9 +30,8 @@ struct ItemContentFile {
     static func parse(_ data: Data) throws -> ItemContentFile {
         let root = try XMLContentDocument.parse(data)
         guard root.name == "items" else {
-            throw XMLContentError.unexpectedElement(root.name, parent: "document")
+            throw XMLContentError.unexpectedRoot(root.name, expected: "items")
         }
-        try root.validate(attributes: XMLContentElement.editorSchemaAttributes, children: ["item"])
         return ItemContentFile(items: try root.childElements(named: "item").map(parseItem))
     }
 
@@ -79,19 +78,13 @@ struct ItemContentFile {
     }
 
     private static func parseItem(_ element: XMLContentElement) throws -> ItemEntry {
-        try element.validate(
-            attributes: ["id", "name", "blocking", "capacity"],
-            children: ["modifiers", "signals", "interactions"]
-        )
         let rawID = try element.requiredAttribute("id")
         guard let id = ItemDefinitionID(rawID) else {
             throw XMLContentError.invalidValue(rawID, element: element.name, attribute: "id")
         }
 
         let modifiersElement = try element.requiredChild("modifiers")
-        try modifiersElement.validate(attributes: [], children: ["modifier"])
         let modifiers = try modifiersElement.childElements(named: "modifier").map { modifier in
-            try modifier.validate(attributes: [], children: [], allowsText: true)
             guard let value = ItemModifier(rawValue: modifier.textValue()) else {
                 throw XMLContentError.invalidTextValue(modifier.textValue(), element: modifier.name)
             }
@@ -100,8 +93,7 @@ struct ItemContentFile {
 
         let signals = try element.optionalChild("signals").map(parseRates)
         let interactions = try element.optionalChild("interactions").map { container in
-            try container.validate(attributes: [], children: ["interaction"])
-            return try container.childElements(named: "interaction").map(parseInteraction)
+            try container.childElements(named: "interaction").map(parseInteraction)
         }
 
         return ItemEntry(
@@ -120,10 +112,6 @@ struct ItemContentFile {
     }
 
     private static func parseInteraction(_ element: XMLContentElement) throws -> InteractionEntry {
-        try element.validate(
-            attributes: ["id", "name", "duration", "posture", "script"],
-            children: ["advertises", "effects"]
-        )
         let rawID = try element.requiredAttribute("id")
         guard let id = InteractionDefinitionID(rawID) else {
             throw XMLContentError.invalidValue(rawID, element: element.name, attribute: "id")
@@ -151,10 +139,8 @@ struct ItemContentFile {
     }
 
     private static func parseRates(_ element: XMLContentElement) throws -> [String: Double] {
-        try element.validate(attributes: [], children: ["motive"])
         var rates: [String: Double] = [:]
         for motive in element.childElements(named: "motive") {
-            try motive.validate(attributes: ["name", "rate"], children: [])
             let name = try motive.requiredAttribute("name")
             let rawRate = try motive.requiredAttribute("rate")
             guard let rate = Double(rawRate) else {

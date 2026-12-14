@@ -7,26 +7,10 @@ final class SWAFXMLElement {
     let name: String
     let attributes: [String: String]
     private(set) var children: [SWAFXMLElement] = []
-    private(set) var text = ""
 
     init(name: String, attributes: [String: String]) {
         self.name = name
         self.attributes = attributes
-    }
-
-    func validate(
-        attributes allowedAttributes: Set<String>,
-        children allowedChildren: Set<String>
-    ) throws {
-        for attribute in attributes.keys where !allowedAttributes.contains(attribute) {
-            throw SWAFXMLError.unexpectedAttribute(attribute, element: name)
-        }
-        for child in children where !allowedChildren.contains(child.name) {
-            throw SWAFXMLError.unexpectedElement(child.name, parent: name)
-        }
-        guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw SWAFXMLError.unexpectedText(name)
-        }
     }
 
     func requiredAttribute(_ attribute: String) throws -> String {
@@ -66,18 +50,9 @@ final class SWAFXMLElement {
     fileprivate func append(_ child: SWAFXMLElement) {
         children.append(child)
     }
-
-    fileprivate func append(text: String) {
-        self.text += text
-    }
 }
 
 enum SWAFXMLDocument {
-    static let editorSchemaAttributes: Set<String> = [
-        "xmlns:xsi",
-        "xsi:noNamespaceSchemaLocation",
-    ]
-
     static func parse(_ data: Data) throws -> SWAFXMLElement {
         let builder = SWAFXMLTreeBuilder()
         let parser = XMLParser(data: data)
@@ -140,10 +115,6 @@ private final class SWAFXMLTreeBuilder: NSObject, XMLParserDelegate {
         }
     }
 
-    func parser(_ parser: XMLParser, foundCharacters string: String) {
-        openElements.last?.append(text: string)
-    }
-
     func parser(
         _ parser: XMLParser,
         foundInternalEntityDeclarationWithName name: String,
@@ -171,11 +142,9 @@ enum SWAFXMLError: Error, CustomStringConvertible {
     case malformedDocument
     case entityDeclarationNotAllowed
     case missingAttribute(String, element: String)
-    case unexpectedAttribute(String, element: String)
     case missingElement(String, parent: String)
     case duplicateElement(String, parent: String)
-    case unexpectedElement(String, parent: String)
-    case unexpectedText(String)
+    case unexpectedRoot(String, expected: String)
     case invalidValue(String, element: String, attribute: String)
 
     var description: String {
@@ -186,16 +155,12 @@ enum SWAFXMLError: Error, CustomStringConvertible {
             "XML entity declarations are not allowed."
         case let .missingAttribute(attribute, element):
             "Element '\(element)' is missing the '\(attribute)' attribute."
-        case let .unexpectedAttribute(attribute, element):
-            "Element '\(element)' has an unexpected '\(attribute)' attribute."
         case let .missingElement(child, parent):
             "Element '\(parent)' is missing the '\(child)' element."
         case let .duplicateElement(child, parent):
             "Element '\(parent)' has more than one '\(child)' element."
-        case let .unexpectedElement(child, parent):
-            "Element '\(parent)' has an unexpected '\(child)' child."
-        case let .unexpectedText(element):
-            "Element '\(element)' cannot contain text."
+        case let .unexpectedRoot(actual, expected):
+            "Expected the document root to be '\(expected)', but found '\(actual)'."
         case let .invalidValue(value, element, attribute):
             "Element '\(element)' has an invalid '\(attribute)' value '\(value)'."
         }

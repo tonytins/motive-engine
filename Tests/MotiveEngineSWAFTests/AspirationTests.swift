@@ -39,6 +39,21 @@ struct AspirationTests {
         #expect(catalog.definitions.map(\.id.rawValue) == ["get-promoted", "sleep", "starve"])
     }
 
+    @Test func unknownFieldsAreIgnoredForForwardCompatibility() throws {
+        let catalog = try WantFearCatalog(xmlData: Data("""
+        <swaf future="yes">
+          <future/>
+          <entry id="a" kind="want" name="A" reward-points="1" aspiration="1">
+            <trigger future="yes"><event id="e" future="yes"/><future/></trigger>
+            <future><required-tags><tag value="stage:adult"/></required-tags></future>
+          </entry>
+        </swaf>
+        """.utf8))
+
+        let definition = try #require(catalog.definition(for: id("a")))
+        #expect(definition.trigger == .gameEvent(try #require(GameEventID("e"))))
+    }
+
     @Test func schemaExampleParses() throws {
         let exampleURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
@@ -123,13 +138,6 @@ struct AspirationTests {
         #expect(throws: WantFearDefinitionError.invalidWeight(try id("a"))) {
             try decode(#"""
             <entry id="a" kind="want" name="A" weight="-1" reward-points="1">
-              <trigger><event id="e"/></trigger>
-            </entry>
-            """#)
-        }
-        #expect(throws: Error.self) {
-            try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
               <trigger><event id="e"/></trigger>
             </entry>
             """#)

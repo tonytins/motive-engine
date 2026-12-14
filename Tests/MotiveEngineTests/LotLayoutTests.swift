@@ -17,23 +17,19 @@ private let allMotives = """
 private func layoutXML(
     width: Int = 4,
     height: Int = 3,
-    version: Int? = nil,
     household: String? = "newbie",
     items: [String],
     sims: [String],
     relationships: [String] = []
 ) -> Data {
     let householdAttribute = household.map { #" household="\#($0)""# } ?? ""
-    let versionAttribute =
-        version.map { #" version="\#($0)""# }
-        ?? (relationships.isEmpty ? "" : #" version="2""#)
     let relationshipsElement =
         relationships.isEmpty
         ? ""
         : "<relationships>\(relationships.joined())</relationships>"
     return Data(
         #"""
-        <lot width="\#(width)" height="\#(height)"\#(householdAttribute)\#(versionAttribute)>
+        <lot width="\#(width)" height="\#(height)"\#(householdAttribute)>
           <items>\#(items.joined())</items>
           <sims>\#(sims.joined())</sims>
           \#(relationshipsElement)
@@ -216,22 +212,24 @@ struct LotLayoutTests {
         #expect(layout.relationships.isEmpty)
     }
 
-    @Test func relationshipSectionRequiresVersionTwo() {
-        #expect(throws: LotLayoutError.relationshipsRequireVersion2) {
-            try LotLayout(
-                xmlData: layoutXML(
-                    version: 1,
-                    items: [],
-                    sims: [sim("bob", x: 0), sim("betty", x: 1)],
-                    relationships: [relationship("bob", "betty", value: 65)]
-                ))
-        }
-    }
+    @Test func unknownFieldsAreIgnoredForForwardCompatibility() throws {
+        let layout = try LotLayout(xmlData: Data(#"""
+        <lot width="4" height="3" household="newbie" version="99" future="yes">
+          <future><items><item id="ignored" definition="base:fridge" x="0" y="0"/></items></future>
+          <items><item id="fridge" definition="base:fridge" x="0" y="0" future="yes"/></items>
+          <sims>
+            <sim id="bob" name="Bob" x="1" y="2" future="yes">
+              \#(allMotives)
+              <future/>
+            </sim>
+          </sims>
+          stray text
+        </lot>
+        """#.utf8))
 
-    @Test func unsupportedLotVersionIsRejected() {
-        #expect(throws: LotLayoutError.unsupportedVersion(3)) {
-            try LotLayout(xmlData: layoutXML(version: 3, items: [], sims: []))
-        }
+        #expect(layout.items.map(\.id.rawValue) == ["fridge"])
+        #expect(layout.sims.map(\.id.rawValue) == ["bob"])
+        #expect(layout.relationships.isEmpty)
     }
 
     @Test func directedRelationshipsAreLoadedIntoTheWorld() throws {

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
-     version="2" width="4" height="3" household="newbie">
+     width="4" height="3" household="newbie">
   <items>
     <item id="fridge" definition="base:fridge" x="0" y="0"/>
     <item id="television" definition="base:television" x="3" y="0"/>

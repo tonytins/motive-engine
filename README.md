@@ -1,5 +1,7 @@
 # 🏘️ Motives Engine
 
+> **Pre-release:** Motive Engine's API is still subject to change.
+
 The Motives Engine provides the framework for creating characters with needs, aspirations, and interacting with simulated world.
 
 ## 📝 Goals
@@ -25,7 +27,7 @@ The Motives Engine provides the framework for creating characters with needs, as
 	- [x] The Sims 2-style wants and fears
 	- [x] The Sims 3-style wishes
 	- [x] Targeted wants and memory-backed lifetime wants
-	- [ ] Bonus points for related wishes
+	- [x] Bonus points for related wishes
 
 See the [roadmap](./docs/ROADMAP.md) for details.
 
@@ -62,9 +64,9 @@ printing events, a map, motive levels, and social goal progress as time
 advances. Its items come
 from content packs in `Examples/NewbieHouse/Content`: a `base` pack and a
 `newbie-extras` mod that replaces the base TV and adds an aquarium. The
-version-2 `lot.xml` places items and Sims and gives them directed friendship
-values, while a standalone `swaf.xml` supplies friendship wants, fears, and a
-lifetime goal. The example raises friendships through explicit session
+`lot.xml` places items and Sims and gives them directed friendship values,
+while a standalone `swaf.xml` supplies friendship wants, fears, and a lifetime
+goal. The example raises friendships through explicit session
 commands and turns friend and best-friend milestones into SWAF memories.
 
 ```sh
@@ -76,7 +78,7 @@ swift run NewbieHouse --lot my-lot.xml   # use a different layout
 
 Ambient items, such as the Stereo, buff nearby Sims. The legacy per-Sim
 `relationship` field is ignored; directed values live in the layout's
-version-2 `relationships` section.
+`relationships` section.
 
 ## 📚 Documentation
 

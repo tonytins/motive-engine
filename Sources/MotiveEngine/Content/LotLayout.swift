@@ -129,8 +129,9 @@ public struct LotLayout: Equatable, Sendable {
 
     /// Parses and validates a layout from XML matching `schema/lot.xsd`.
     ///
-    /// An omitted version means version 1. The relationships section requires
-    /// version 2; unsupported versions are rejected.
+    /// The relationships section is optional. Unknown elements, attributes,
+    /// and text are ignored so a layout written for a newer engine still loads
+    /// here when its known parts are valid.
     ///
     /// - Throws: An XML parsing error for malformed content, ``LotLayoutError``
     ///   for invalid values or an unknown motive name, and ``MotiveLevelsError``
@@ -138,29 +139,7 @@ public struct LotLayout: Equatable, Sendable {
     public init(xmlData: Data) throws {
         let root = try XMLContentDocument.parse(xmlData)
         guard root.name == "lot" else {
-            throw XMLContentError.unexpectedElement(root.name, parent: "document")
-        }
-        try root.validate(
-            attributes: Set(["width", "height", "household", "version"]).union(
-                XMLContentElement.editorSchemaAttributes),
-            children: ["items", "sims", "relationships"]
-        )
-
-        let version: Int
-        if let rawVersion = root.optionalAttribute("version") {
-            guard let parsedVersion = Int(rawVersion) else {
-                throw XMLContentError.invalidValue(
-                    rawVersion,
-                    element: root.name,
-                    attribute: "version"
-                )
-            }
-            guard (1...2).contains(parsedVersion) else {
-                throw LotLayoutError.unsupportedVersion(parsedVersion)
-            }
-            version = parsedVersion
-        } else {
-            version = 1
+            throw XMLContentError.unexpectedRoot(root.name, expected: "lot")
         }
 
         let rawWidth = try root.requiredAttribute("width")
@@ -180,10 +159,8 @@ public struct LotLayout: Equatable, Sendable {
         }
 
         let itemsElement = try root.requiredChild("items")
-        try itemsElement.validate(attributes: [], children: ["item"])
         let items = try itemsElement.childElements(named: "item").map { item in
-            try item.validate(attributes: ["id", "definition", "x", "y"], children: [])
-            return ItemPlacement(
+            ItemPlacement(
                 id: try Self.identifier(
                     ItemInstanceID.self,
                     rawValue: item.requiredAttribute("id"),
@@ -201,12 +178,7 @@ public struct LotLayout: Equatable, Sendable {
         }
 
         let simsElement = try root.requiredChild("sims")
-        try simsElement.validate(attributes: [], children: ["sim"])
         let sims = try simsElement.childElements(named: "sim").map { sim in
-            try sim.validate(
-                attributes: ["id", "name", "x", "y", "relationship"],
-                children: ["motives"]
-            )
             let id: SimID = try Self.identifier(
                 SimID.self,
                 rawValue: sim.requiredAttribute("id"),
@@ -214,15 +186,6 @@ public struct LotLayout: Equatable, Sendable {
                 attribute: "id"
             )
             let motivesElement = try sim.requiredChild("motives")
-            if let rawRelationship = sim.optionalAttribute("relationship") {
-                guard let relationship = Double(rawRelationship), relationship.isFinite else {
-                    throw XMLContentError.invalidValue(
-                        rawRelationship,
-                        element: sim.name,
-                        attribute: "relationship"
-                    )
-                }
-            }
             return SimPlacement(
                 id: id,
                 name: try sim.requiredAttribute("name"),
@@ -231,18 +194,9 @@ public struct LotLayout: Equatable, Sendable {
             )
         }
 
-        let relationshipsElement = try root.optionalChild("relationships")
-        if version == 1, relationshipsElement != nil {
-            throw LotLayoutError.relationshipsRequireVersion2
-        }
         let relationships: [SimRelationship] =
-            try relationshipsElement.map { element in
-                try element.validate(attributes: [], children: ["relationship"])
-                return try element.childElements(named: "relationship").map { relationship in
-                    try relationship.validate(
-                        attributes: ["from", "to", "value"],
-                        children: []
-                    )
+            try root.optionalChild("relationships").map { element in
+                try element.childElements(named: "relationship").map { relationship in
                     let fromSimID = try Self.identifier(
                         SimID.self,
                         rawValue: relationship.requiredAttribute("from"),
@@ -345,10 +299,8 @@ public struct LotLayout: Equatable, Sendable {
     }
 
     private static func motiveValues(from element: XMLContentElement) throws -> [String: Double] {
-        try element.validate(attributes: [], children: ["motive"])
         var values: [String: Double] = [:]
         for motive in element.childElements(named: "motive") {
-            try motive.validate(attributes: ["name", "level"], children: [])
             let name = try motive.requiredAttribute("name")
             let rawLevel = try motive.requiredAttribute("level")
             guard let level = Double(rawLevel) else {
@@ -413,12 +365,6 @@ public struct LotLayoutResult: Equatable, Sendable {
 
 /// An invalid lot layout.
 public enum LotLayoutError: Error, Equatable, Sendable {
-    /// A lot layout uses a version newer than or otherwise unsupported by this reader.
-    case unsupportedVersion(Int)
-
-    /// The relationships section requires lot layout version 2.
-    case relationshipsRequireVersion2
-
     /// The width or height isn't positive.
     case invalidSize
 
