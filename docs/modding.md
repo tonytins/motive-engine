@@ -210,32 +210,71 @@ The rules:
 When two mods replace the same item, the one that loads later wins. The game
 can show players which mods conflict.
 
-## Lots
+## Lot layouts
 
-A lot layout places items from any loaded pack, and the Sims who start
-there. It's a separate file from your pack, usually written by the game or
-a lot designer:
+A lot layout is XML separate from a content pack. It places items by
+qualified definition ID and gives each starting Sim a level for all six
+motives:
 
-```json
-{
-  "width": 8,
-  "height": 6,
-  "household": "newbie",
-  "items": [
-    { "id": "fridge", "definition": "base:fridge", "x": 0, "y": 0 },
-    { "id": "radio", "definition": "kitchen-plus:radio", "x": 3, "y": 1 }
-  ],
-  "sims": [
-    { "id": "bob", "name": "Bob", "x": 0, "y": 3,
-      "motives": { "hunger": 25, "energy": 70, "hygiene": 80, "bladder": 60, "social": 55, "fun": 40 } }
-  ]
-}
+```xml
+<lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
+     width="8" height="6" household="newbie">
+  <items>
+    <item id="fridge" definition="base:fridge" x="0" y="0"/>
+    <item id="radio" definition="kitchen-plus:radio" x="3" y="1"/>
+  </items>
+  <sims>
+    <sim id="bob" name="Bob" x="0" y="3">
+      <motives>
+        <motive name="hunger" level="25"/>
+        <motive name="energy" level="70"/>
+        <motive name="hygiene" level="80"/>
+        <motive name="bladder" level="60"/>
+        <motive name="social" level="55"/>
+        <motive name="fun" level="40"/>
+      </motives>
+    </sim>
+  </sims>
+</lot>
 ```
 
-Items use the full ID, with the pack prefix. Every Sim needs a starting
-level for all six motives. If a layout places an item from a pack that
-isn't loaded, the game decides whether that's an error or the item is left
-off and reported. The full schema is [`schema/lot.json`](../schema/lot.json).
+An optional `household` assigns every Sim in the layout to that household.
+The optional `relationship` attribute on a Sim is reserved and ignored.
+If a layout places an item from a pack that isn't loaded, the game decides
+whether that's an error or the item is left off and reported. The full schema
+is [`schema/lot.xsd`](../schema/lot.xsd); NewbieHouse has a complete
+[`lot.xml`](../Examples/NewbieHouse/lot.xml) example.
+
+## Wants and fears
+
+The optional `MotiveEngineSWAF` product reads a standalone `swaf.xml`
+catalog. These catalogs are not loaded from content packs yet. Each entry
+has exactly one trigger: a game event, a completed interaction, or a motive
+below a level.
+
+```xml
+<swaf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/swaf.xsd">
+  <entry id="get-promoted" kind="want" name="Get promoted" aspiration="20" reward-points="1500">
+    <required-tags><tag value="stage:adult"/></required-tags>
+    <trigger><event id="promoted"/></trigger>
+  </entry>
+  <entry id="sleep-in-bed" kind="want" name="Sleep in a bed" aspiration="5" reward-points="100">
+    <motive-weights><motive name="energy" weight="4"/></motive-weights>
+    <trigger><interaction-completed item-definition="bed"/></trigger>
+  </entry>
+  <entry id="go-hungry" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
+    <trigger><motive-below name="hunger" level="10"/></trigger>
+  </entry>
+</swaf>
+```
+
+`weight` defaults to `1`; tag and motive weights are optional. An interaction
+trigger needs at least one of `item-definition` or `interaction`. Games pass
+the XML data to `WantFearCatalog(xmlData:)`. The full schema is
+[`schema/swaf.xsd`](../schema/swaf.xsd), and the complete example is
+[`schema/examples/swaf.xml`](../schema/examples/swaf.xml).
 
 ## Load order
 
@@ -313,5 +352,5 @@ files from a loaded pack through `pack.source`.
 These are planned in the [roadmap](./ROADMAP.md):
 
 - a packed format for distributing mods;
-- wants and fears in packs;
+- wants and fears loaded as part of content packs;
 - source line numbers in script runtime errors.

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
+     width="4" height="3" household="newbie">
+  <items>
+    <item id="fridge" definition="base:fridge" x="0" y="0"/>
+    <item id="television" definition="base:television" x="3" y="0"/>
+  </items>
+  <sims>
+    <sim id="bob" name="Bob" x="1" y="2">
+      <motives>
+        <motive name="hunger" level="25"/>
+        <motive name="energy" level="70"/>
+        <motive name="hygiene" level="80"/>
+        <motive name="bladder" level="60"/>
+        <motive name="social" level="55"/>
+        <motive name="fun" level="40"/>
+      </motives>
+    </sim>
+  </sims>
+</lot>

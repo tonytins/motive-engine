@@ -2,23 +2,46 @@ import Foundation
 import MotiveEngine
 import Testing
 
-private let allMotives = #"{"hunger": 25, "energy": 70, "hygiene": 80, "bladder": 60, "social": 55, "fun": 40}"#
+private let allMotives = """
+<motives>
+  <motive name="hunger" level="25"/>
+  <motive name="energy" level="70"/>
+  <motive name="hygiene" level="80"/>
+  <motive name="bladder" level="60"/>
+  <motive name="social" level="55"/>
+  <motive name="fun" level="40"/>
+</motives>
+"""
 
-/// A layout with the given item and Sim JSON entries.
-private func layoutJSON(width: Int = 4, height: Int = 3, household: String? = "newbie", items: [String], sims: [String]) -> Data {
-    let householdField = household.map { #""household": "\#($0)", "# } ?? ""
+/// A layout with the given item and Sim XML entries.
+private func layoutXML(
+    width: Int = 4,
+    height: Int = 3,
+    household: String? = "newbie",
+    items: [String],
+    sims: [String]
+) -> Data {
+    let householdAttribute = household.map { #" household="\#($0)""# } ?? ""
     return Data(#"""
-    {"width": \#(width), "height": \#(height), \#(householdField)
-     "items": [\#(items.joined(separator: ","))], "sims": [\#(sims.joined(separator: ","))]}
+    <lot width="\#(width)" height="\#(height)"\#(householdAttribute)>
+      <items>\#(items.joined())</items>
+      <sims>\#(sims.joined())</sims>
+    </lot>
     """#.utf8)
 }
 
 private func item(_ id: String, _ definition: String, x: Int, y: Int = 0) -> String {
-    #"{"id": "\#(id)", "definition": "\#(definition)", "x": \#(x), "y": \#(y)}"#
+    #"<item id="\#(id)" definition="\#(definition)" x="\#(x)" y="\#(y)"/>"#
 }
 
-private func sim(_ id: String, name: String? = nil, x: Int, y: Int = 2, motives: String = allMotives) -> String {
-    #"{"id": "\#(id)", "name": "\#(name ?? id.capitalized)", "x": \#(x), "y": \#(y), "motives": \#(motives)}"#
+private func sim(
+    _ id: String,
+    name: String? = nil,
+    x: Int,
+    y: Int = 2,
+    motives: String = allMotives
+) -> String {
+    #"<sim id="\#(id)" name="\#(name ?? id.capitalized)" x="\#(x)" y="\#(y)">\#(motives)</sim>"#
 }
 
 /// A catalog with `base:fridge` and `base:television`.
@@ -38,8 +61,8 @@ private func lotID() throws -> LotID {
 
 @Suite("Lot layouts")
 struct LotLayoutTests {
-    @Test func layoutsDecodeAndBuildAValidatedWorld() throws {
-        let layout = try LotLayout(jsonData: layoutJSON(
+    @Test func layoutsParseAndBuildAValidatedWorld() throws {
+        let layout = try LotLayout(xmlData: layoutXML(
             items: [item("fridge", "base:fridge", x: 0), item("tv", "base:television", x: 3)],
             sims: [sim("bob", x: 1), sim("betty", x: 2)]
         ))
@@ -61,7 +84,7 @@ struct LotLayoutTests {
     }
 
     @Test func layoutsWithoutAHouseholdBuildNone() throws {
-        let layout = try LotLayout(jsonData: layoutJSON(household: nil, items: [], sims: [sim("bob", x: 1)]))
+        let layout = try LotLayout(xmlData: layoutXML(household: nil, items: [], sims: [sim("bob", x: 1)]))
 
         let world = try layout.makeState(lotID: lotID(), catalog: makeCatalog())
 
@@ -69,7 +92,7 @@ struct LotLayoutTests {
     }
 
     @Test func missingContentIsRejectedUnlessTheGameSkipsIt() throws {
-        let layout = try LotLayout(jsonData: layoutJSON(
+        let layout = try LotLayout(xmlData: layoutXML(
             items: [item("fridge", "base:fridge", x: 0), item("radio", "mod:radio", x: 1)],
             sims: []
         ))
@@ -84,43 +107,72 @@ struct LotLayoutTests {
     }
 
     @Test(arguments: [
-        (layoutJSON(width: 0, items: [], sims: []), LotLayoutError.invalidSize),
-        (layoutJSON(items: [item("a", "base:fridge", x: 0), item("a", "base:fridge", x: 1)], sims: []),
+        (layoutXML(width: 0, items: [], sims: []), LotLayoutError.invalidSize),
+        (layoutXML(items: [item("a", "base:fridge", x: 0), item("a", "base:fridge", x: 1)], sims: []),
          LotLayoutError.duplicateItem(ItemInstanceID("a")!)),
-        (layoutJSON(items: [], sims: [sim("bob", x: 0), sim("bob", x: 1)]), LotLayoutError.duplicateSim(SimID("bob")!)),
-        (layoutJSON(items: [], sims: [sim("bob", name: "", x: 0)]), LotLayoutError.emptyName(SimID("bob")!)),
-        (layoutJSON(items: [], sims: [sim("bob", x: 0, motives: #"{"hunger": 1, "thirst": 2}"#)]),
-         LotLayoutError.unknownMotive(simID: SimID("bob")!, motive: "thirst")),
+        (layoutXML(items: [], sims: [sim("bob", x: 0), sim("bob", x: 1)]), LotLayoutError.duplicateSim(SimID("bob")!)),
+        (layoutXML(items: [], sims: [sim("bob", name: "", x: 0)]), LotLayoutError.emptyName(SimID("bob")!)),
+        (layoutXML(items: [], sims: [sim(
+            "bob",
+            x: 0,
+            motives: #"<motives><motive name="thirst" level="2"/></motives>"#
+        )]), LotLayoutError.unknownMotive(simID: SimID("bob")!, motive: "thirst")),
     ])
-    func invalidLayoutsAreRejected(json: Data, expectedError: LotLayoutError) {
+    func invalidLayoutsAreRejected(xml: Data, expectedError: LotLayoutError) {
         #expect(throws: expectedError) {
-            try LotLayout(jsonData: json)
+            try LotLayout(xmlData: xml)
         }
     }
 
     @Test func incompleteMotivesAndOutOfBoundsPositionsAreRejected() throws {
         #expect(throws: MotiveLevelsError.self) {
-            try LotLayout(jsonData: layoutJSON(items: [], sims: [sim("bob", x: 0, motives: #"{"hunger": 50}"#)]))
+            try LotLayout(xmlData: layoutXML(
+                items: [],
+                sims: [sim("bob", x: 0, motives: #"<motives><motive name="hunger" level="50"/></motives>"#)]
+            ))
         }
 
-        let outside = try LotLayout(jsonData: layoutJSON(items: [item("fridge", "base:fridge", x: 9)], sims: []))
+        let outside = try LotLayout(xmlData: layoutXML(items: [item("fridge", "base:fridge", x: 9)], sims: []))
         #expect(throws: LotStateError.self) {
             try outside.makeState(lotID: lotID(), catalog: makeCatalog())
         }
-        let overlapping = try LotLayout(jsonData: layoutJSON(items: [], sims: [sim("bob", x: 1), sim("betty", x: 1)]))
+        let overlapping = try LotLayout(xmlData: layoutXML(items: [], sims: [sim("bob", x: 1), sim("betty", x: 1)]))
         #expect(throws: SimulationStateError.self) {
             try overlapping.makeState(lotID: lotID(), catalog: makeCatalog())
         }
     }
 
-    @Test func schemaExampleDecodesAndBuilds() throws {
-        let schemaURL = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .appendingPathComponent("../../schema/lot.json")
-        let schema = try JSONSerialization.jsonObject(with: Data(contentsOf: schemaURL)) as? [String: Any]
-        let example = try #require((schema?["examples"] as? [Any])?.first)
+    @Test func duplicateMotiveElementsAreRejected() throws {
+        let duplicateMotives = #"""
+        <motives>
+          <motive name="hunger" level="25"/>
+          <motive name="hunger" level="50"/>
+          <motive name="energy" level="70"/>
+          <motive name="hygiene" level="80"/>
+          <motive name="bladder" level="60"/>
+          <motive name="social" level="55"/>
+          <motive name="fun" level="40"/>
+        </motives>
+        """#
+        #expect(throws: Error.self) {
+            try LotLayout(xmlData: layoutXML(items: [], sims: [sim("bob", x: 1, motives: duplicateMotives)]))
+        }
+    }
 
-        let layout = try LotLayout(jsonData: JSONSerialization.data(withJSONObject: example))
+    @Test func relationshipIsAcceptedButNotSimulated() throws {
+        let layout = try LotLayout(xmlData: layoutXML(
+            items: [],
+            sims: [#"<sim id="bob" name="Bob" x="1" y="2" relationship="30">\#(allMotives)</sim>"#]
+        ))
+
+        #expect(layout.sims.count == 1)
+    }
+
+    @Test func schemaExampleParsesAndBuilds() throws {
+        let exampleURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("../../schema/examples/lot.xml")
+        let layout = try LotLayout(xmlData: Data(contentsOf: exampleURL))
         let world = try layout.makeState(lotID: lotID(), catalog: makeCatalog())
 
         #expect(world.state.sims.count == 1)

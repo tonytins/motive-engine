@@ -6,7 +6,7 @@ import MotiveEngine
 ///
 /// Items come from content packs in the bundled `Content` folder: the `base`
 /// pack and the `newbie-extras` mod, which overrides the base television and
-/// adds an aquarium. `lot.json` is a `LotLayout`: it only places items and
+/// adds an aquarium. `lot.xml` is a `LotLayout`: it only places items and
 /// Sims.
 ///
 /// Usage:
@@ -37,8 +37,8 @@ private enum NewbieHouse {
             includingBrokenMod: options.loadsBrokenMod,
             extraPacks: options.extraPackFolders
         )
-        let layoutURL = try options.lotURL ?? ContentLoading.bundledURL("lot", extension: "json")
-        let layout = try LotLayout(jsonData: Data(contentsOf: layoutURL))
+        let layoutURL = try options.lotURL ?? ContentLoading.bundledURL("lot", extension: "xml")
+        let layout = try LotLayout(xmlData: Data(contentsOf: layoutURL))
         guard let lotID = LotID("newbie-lot") else {
             throw NewbieHouseError.invalidIdentifier("newbie-lot")
         }

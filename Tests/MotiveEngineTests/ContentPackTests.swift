@@ -290,7 +290,7 @@ struct ContentPackTests {
         }
 
         let composition = try ContentComposer.compose(packs)
-        let layout = try LotLayout(jsonData: Data(contentsOf: example.appendingPathComponent("lot.json")))
+        let layout = try LotLayout(xmlData: Data(contentsOf: example.appendingPathComponent("lot.xml")))
 
         // The default policy rejects any placement whose content is missing.
         let lotID = try #require(LotID("newbie-lot"))
@@ -307,13 +307,13 @@ struct ContentPackTests {
             .appendingPathComponent("../..")
             .standardizedFileURL
         let schemaBase = "https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/"
-        let schemaNames = ["pack.xml": "pack.xsd", "items.xml": "pack-items.xsd"]
+        let schemaNames = ["pack.xml": "pack.xsd", "items.xml": "pack-items.xsd", "lot.xml": "lot.xsd"]
         let files = try #require(FileManager.default.enumerator(
-            at: repository.appendingPathComponent("Examples/NewbieHouse/Content"),
+            at: repository.appendingPathComponent("Examples/NewbieHouse"),
             includingPropertiesForKeys: nil
         )).compactMap { $0 as? URL }.filter { $0.pathExtension == "xml" }
 
-        #expect(files.count == 6)
+        #expect(files.count == 7)
         for file in files {
             let schemaName = try #require(schemaNames[file.lastPathComponent], "\(file.path)")
             let document = try String(contentsOf: file, encoding: .utf8)

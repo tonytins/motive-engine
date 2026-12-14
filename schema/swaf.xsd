@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="identifier">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="motiveName">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="hunger"/>
+      <xs:enumeration value="energy"/>
+      <xs:enumeration value="hygiene"/>
+      <xs:enumeration value="bladder"/>
+      <xs:enumeration value="social"/>
+      <xs:enumeration value="fun"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="wantFearKind">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="want"/>
+      <xs:enumeration value="fear"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="aspirationPoints">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="motiveLevel">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="100"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:simpleType name="baseWeight">
+    <xs:restriction base="xs:double">
+      <xs:minInclusive value="0"/>
+    </xs:restriction>
+  </xs:simpleType>
+  <xs:complexType name="requiredTags">
+    <xs:sequence>
+      <xs:element name="tag" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="value" type="identifier" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="tagWeights">
+    <xs:sequence>
+      <xs:element name="tag" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="value" type="identifier" use="required"/>
+          <xs:attribute name="weight" type="xs:double" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="motiveWeights">
+    <xs:sequence>
+      <xs:element name="motive" minOccurs="0" maxOccurs="6">
+        <xs:complexType>
+          <xs:attribute name="name" type="motiveName" use="required"/>
+          <xs:attribute name="weight" type="xs:double" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="trigger">
+    <xs:choice>
+      <xs:element name="event">
+        <xs:complexType>
+          <xs:attribute name="id" type="identifier" use="required"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="interaction-completed">
+        <xs:complexType>
+          <xs:attribute name="item-definition" type="identifier"/>
+          <xs:attribute name="interaction" type="identifier"/>
+        </xs:complexType>
+      </xs:element>
+      <xs:element name="motive-below">
+        <xs:complexType>
+          <xs:attribute name="name" type="motiveName" use="required"/>
+          <xs:attribute name="level" type="motiveLevel" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+  </xs:complexType>
+  <xs:complexType name="entry">
+    <xs:sequence>
+      <xs:element name="required-tags" type="requiredTags" minOccurs="0"/>
+      <xs:element name="tag-weights" type="tagWeights" minOccurs="0"/>
+      <xs:element name="motive-weights" type="motiveWeights" minOccurs="0"/>
+      <xs:element name="trigger" type="trigger"/>
+    </xs:sequence>
+    <xs:attribute name="id" type="identifier" use="required"/>
+    <xs:attribute name="kind" type="wantFearKind" use="required"/>
+    <xs:attribute name="name" type="xs:string" use="required"/>
+    <xs:attribute name="weight" type="baseWeight"/>
+    <xs:attribute name="aspiration" type="aspirationPoints" use="required"/>
+    <xs:attribute name="reward-points" type="xs:nonNegativeInteger" use="required"/>
+  </xs:complexType>
+  <xs:element name="swaf">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="entry" type="entry" minOccurs="0" maxOccurs="unbounded"/>
+      </xs:sequence>
+    </xs:complexType>
+    <xs:unique name="uniqueWantFearIDs">
+      <xs:selector xpath="entry"/>
+      <xs:field xpath="@id"/>
+    </xs:unique>
+  </xs:element>
+</xs:schema>

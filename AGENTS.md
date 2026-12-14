@@ -51,7 +51,7 @@ Sources/
 Tests/
   MotiveEngineTests/         core suites (Swift Testing)
   MotiveEngineSWAFTests/     SWAF suites
-Examples/NewbieHouse/        runnable example: two Sims on a lot from lot.json
+Examples/NewbieHouse/        runnable example: two Sims on a lot from lot.xml
 Benchmarks/                  performance budgets (see the scorecard)
 schema/                      content-file schemas
 docs/                        architecture, roadmap, scorecard, guides

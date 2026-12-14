@@ -48,7 +48,7 @@ let package = Package(
             dependencies: ["MotiveEngine"],
             path: "Examples/NewbieHouse",
             resources: [
-                .copy("lot.json"),
+                .copy("lot.xml"),
                 .copy("Content"),
             ],
         ),

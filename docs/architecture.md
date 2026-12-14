@@ -292,7 +292,7 @@ my-mod/
 `LotLayout` is the starting point for a lot: its size, an
 optional household, items placed by qualified definition ID, and the Sims
 who start there, each with an ID, a display name, a position, and complete
-starting motives. It decodes from JSON matching `schema/lot.json` and
+starting motives. It parses XML matching `schema/lot.xsd` and
 rejects a non-positive size, duplicate item or Sim IDs, empty names, and
 unknown or missing motives. `makeState(lotID:catalog:missingContent:)`
 builds a validated `SimulationState`: every Sim starts standing on the lot,
@@ -383,8 +383,8 @@ that does not want them depends on `MotiveEngine` alone. SWAF observes the
 simulation: it reads motives and step events but never changes motives,
 actions, or free will.
 
-- **Content.** A `WantFearCatalog` holds `WantFearDefinition` values, decoded
-  from JSON matching `schema/swaf.json`. Each has a stable ID, a want or
+- **Content.** A `WantFearCatalog` holds `WantFearDefinition` values, parsed
+  from XML matching `schema/swaf.xsd`. Each has a stable ID, a want or
   fear kind, a player-facing name, a trigger, roll weights, aspiration
   points, and reward points.
 - **Tags.** Aspirations, life stages, traits, hobbies, seasons, and recent

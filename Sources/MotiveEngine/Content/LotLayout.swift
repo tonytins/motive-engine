@@ -8,7 +8,7 @@ import Foundation
 /// editable source a game or modder writes; it is not a save of a running
 /// simulation.
 ///
-/// The JSON form is described by `schema/lot.json`.
+/// The XML form is described by `schema/lot.xsd`.
 public struct LotLayout: Equatable, Sendable {
     /// One item placed on the lot.
     public struct ItemPlacement: Equatable, Sendable {
@@ -100,27 +100,94 @@ public struct LotLayout: Equatable, Sendable {
         self.sims = sims
     }
 
-    /// Decodes and validates a layout from JSON matching `schema/lot.json`.
+    /// Parses and validates a layout from XML matching `schema/lot.xsd`.
     ///
-    /// - Throws: `DecodingError` for malformed JSON, `LotLayoutError` for
-    ///   invalid values or an unknown motive name, and `MotiveLevelsError` for
-    ///   missing or non-finite motive levels.
-    public init(jsonData: Data) throws {
-        let payload = try JSONDecoder().decode(LotLayoutPayload.self, from: jsonData)
-        try self.init(
-            size: GridSize(width: payload.width, height: payload.height),
-            householdID: payload.household,
-            items: payload.items.map {
-                ItemPlacement(id: $0.id, definitionID: $0.definition, position: GridPosition(x: $0.x, y: $0.y))
-            },
-            sims: payload.sims.map { sim in
-                SimPlacement(
-                    id: sim.id,
-                    name: sim.name,
-                    position: GridPosition(x: sim.x, y: sim.y),
-                    motives: try Self.motiveLevels(sim.motives, for: sim.id)
-                )
+    /// - Throws: An XML parsing error for malformed content, `LotLayoutError`
+    ///   for invalid values or an unknown motive name, and `MotiveLevelsError`
+    ///   for missing or non-finite motive levels.
+    public init(xmlData: Data) throws {
+        let root = try XMLContentDocument.parse(xmlData)
+        guard root.name == "lot" else {
+            throw XMLContentError.unexpectedElement(root.name, parent: "document")
+        }
+        try root.validate(
+            attributes: Set(["width", "height", "household"]).union(XMLContentElement.editorSchemaAttributes),
+            children: ["items", "sims"]
+        )
+
+        let rawWidth = try root.requiredAttribute("width")
+        let width = try Self.integer(rawWidth, element: root.name, attribute: "width")
+        let rawHeight = try root.requiredAttribute("height")
+        let height = try Self.integer(rawHeight, element: root.name, attribute: "height")
+        let householdID: HouseholdID?
+        if let rawHouseholdID = root.optionalAttribute("household") {
+            householdID = try Self.identifier(
+                HouseholdID.self,
+                rawValue: rawHouseholdID,
+                element: root.name,
+                attribute: "household"
+            )
+        } else {
+            householdID = nil
+        }
+
+        let itemsElement = try root.requiredChild("items")
+        try itemsElement.validate(attributes: [], children: ["item"])
+        let items = try itemsElement.childElements(named: "item").map { item in
+            try item.validate(attributes: ["id", "definition", "x", "y"], children: [])
+            return ItemPlacement(
+                id: try Self.identifier(
+                    ItemInstanceID.self,
+                    rawValue: item.requiredAttribute("id"),
+                    element: item.name,
+                    attribute: "id"
+                ),
+                definitionID: try Self.identifier(
+                    ItemDefinitionID.self,
+                    rawValue: item.requiredAttribute("definition"),
+                    element: item.name,
+                    attribute: "definition"
+                ),
+                position: try Self.position(from: item)
+            )
+        }
+
+        let simsElement = try root.requiredChild("sims")
+        try simsElement.validate(attributes: [], children: ["sim"])
+        let sims = try simsElement.childElements(named: "sim").map { sim in
+            try sim.validate(
+                attributes: ["id", "name", "x", "y", "relationship"],
+                children: ["motives"]
+            )
+            let id: SimID = try Self.identifier(
+                SimID.self,
+                rawValue: sim.requiredAttribute("id"),
+                element: sim.name,
+                attribute: "id"
+            )
+            let motivesElement = try sim.requiredChild("motives")
+            if let rawRelationship = sim.optionalAttribute("relationship") {
+                guard let relationship = Double(rawRelationship), relationship.isFinite else {
+                    throw XMLContentError.invalidValue(
+                        rawRelationship,
+                        element: sim.name,
+                        attribute: "relationship"
+                    )
+                }
             }
+            return SimPlacement(
+                id: id,
+                name: try sim.requiredAttribute("name"),
+                position: try Self.position(from: sim),
+                motives: try Self.motiveLevels(Self.motiveValues(from: motivesElement), for: id)
+            )
+        }
+
+        try self.init(
+            size: GridSize(width: width, height: height),
+            householdID: householdID,
+            items: items,
+            sims: sims
         )
     }
 
@@ -178,6 +245,50 @@ public struct LotLayout: Equatable, Sendable {
         }
         return try MotiveLevels(levels: levels)
     }
+
+    private static func motiveValues(from element: XMLContentElement) throws -> [String: Double] {
+        try element.validate(attributes: [], children: ["motive"])
+        var values: [String: Double] = [:]
+        for motive in element.childElements(named: "motive") {
+            try motive.validate(attributes: ["name", "level"], children: [])
+            let name = try motive.requiredAttribute("name")
+            let rawLevel = try motive.requiredAttribute("level")
+            guard let level = Double(rawLevel) else {
+                throw XMLContentError.invalidValue(rawLevel, element: motive.name, attribute: "level")
+            }
+            guard values.updateValue(level, forKey: name) == nil else {
+                throw XMLContentError.duplicateElement(name, parent: element.name)
+            }
+        }
+        return values
+    }
+
+    private static func position(from element: XMLContentElement) throws -> GridPosition {
+        let rawX = try element.requiredAttribute("x")
+        let x = try integer(rawX, element: element.name, attribute: "x")
+        let rawY = try element.requiredAttribute("y")
+        let y = try integer(rawY, element: element.name, attribute: "y")
+        return GridPosition(x: x, y: y)
+    }
+
+    private static func integer(_ rawValue: String, element: String, attribute: String) throws -> Int {
+        guard let value = Int(rawValue) else {
+            throw XMLContentError.invalidValue(rawValue, element: element, attribute: attribute)
+        }
+        return value
+    }
+
+    private static func identifier<ID: StringIdentifier>(
+        _ type: ID.Type,
+        rawValue: String,
+        element: String,
+        attribute: String
+    ) throws -> ID {
+        guard let identifier = ID(rawValue) else {
+            throw XMLContentError.invalidValue(rawValue, element: element, attribute: attribute)
+        }
+        return identifier
+    }
 }
 
 /// What to do with a layout placement whose content isn't loaded.
@@ -218,27 +329,4 @@ public enum LotLayoutError: Error, Equatable, Sendable {
 
     /// A placement's definition isn't in the catalog.
     case missingDefinition(ItemDefinitionID)
-}
-
-private struct LotLayoutPayload: Decodable {
-    struct Item: Decodable {
-        let id: ItemInstanceID
-        let definition: ItemDefinitionID
-        let x: Int
-        let y: Int
-    }
-
-    struct Sim: Decodable {
-        let id: SimID
-        let name: String
-        let x: Int
-        let y: Int
-        let motives: [String: Double]
-    }
-
-    let width: Int
-    let height: Int
-    let household: HouseholdID?
-    let items: [Item]
-    let sims: [Sim]
 }

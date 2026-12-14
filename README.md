@@ -60,13 +60,13 @@ Wants and fears are optional. To use them, also add
 printing events, a map, and motive levels as time advances. Its items come
 from content packs in `Examples/NewbieHouse/Content`: a `base` pack and a
 `newbie-extras` mod that replaces the base TV and adds an aquarium. Its
-`lot.json` only places items and Sims.
+`lot.xml` only places items and Sims.
 
 ```sh
 swift run NewbieHouse                    # base content and the newbie-extras mod
 swift run NewbieHouse --broken-mod       # also load a mod whose scripts fail, to watch script health at work
 swift run NewbieHouse path/to/my-mod     # try your own pack against the example
-swift run NewbieHouse --lot my-lot.json  # use a different layout
+swift run NewbieHouse --lot my-lot.xml   # use a different layout
 ```
 
 Ambient items, such as the Stereo, buff nearby Sims. Lot fields the engine

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lot xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+     xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/lot.xsd"
+     width="8" height="6" household="newbie">
+  <items>
+    <item id="fridge" definition="base:fridge" x="0" y="0"/>
+    <item id="coffee" definition="base:coffee" x="1" y="0"/>
+    <item id="television" definition="base:television" x="3" y="0"/>
+    <item id="bed" definition="base:bed" x="7" y="0"/>
+    <item id="armchair" definition="base:armchair" x="3" y="1"/>
+    <item id="rare-gem" definition="base:rare-gem" x="6" y="2"/>
+    <item id="chess-set" definition="base:chess-set" x="1" y="4"/>
+    <item id="stereo" definition="base:stereo" x="0" y="5"/>
+    <item id="toilet" definition="base:toilet" x="5" y="5"/>
+    <item id="shower" definition="base:shower" x="7" y="5"/>
+    <item id="aquarium" definition="newbie-extras:aquarium" x="4" y="3"/>
+    <item id="haunted-radio" definition="broken-gadgets:haunted-radio" x="2" y="2"/>
+    <item id="cursed-lamp" definition="broken-gadgets:cursed-lamp" x="2" y="5"/>
+    <item id="glitchy-toaster" definition="broken-gadgets:glitchy-toaster" x="5" y="0"/>
+  </items>
+  <sims>
+    <sim id="bob" name="Bob" relationship="30" x="0" y="3">
+      <motives>
+        <motive name="hunger" level="25"/>
+        <motive name="energy" level="70"/>
+        <motive name="hygiene" level="80"/>
+        <motive name="bladder" level="60"/>
+        <motive name="social" level="55"/>
+        <motive name="fun" level="40"/>
+      </motives>
+    </sim>
+    <sim id="betty" name="Betty" relationship="50" x="7" y="3">
+      <motives>
+        <motive name="hunger" level="65"/>
+        <motive name="energy" level="45"/>
+        <motive name="hygiene" level="20"/>
+        <motive name="bladder" level="70"/>
+        <motive name="social" level="60"/>
+        <motive name="fun" level="50"/>
+      </motives>
+    </sim>
+  </sims>
+</lot>

@@ -8,19 +8,21 @@ struct AspirationTests {
     // MARK: Catalog
 
     @Test func catalogDecodesEveryTriggerAndWeight() throws {
-        let catalog = try WantFearCatalog(jsonData: Data("""
-        {"entries": [
-          {"id": "get-promoted", "kind": "want", "name": "Get promoted",
-           "trigger": {"event": "promoted"}, "requiredTags": ["stage:adult"],
-           "weight": 2, "tagWeights": {"aspiration:fortune": 3},
-           "aspiration": 20, "rewardPoints": 1500},
-          {"id": "sleep", "kind": "want", "name": "Sleep in a bed",
-           "trigger": {"interactionCompleted": {"itemDefinition": "bed"}},
-           "motiveWeights": {"energy": 4}, "aspiration": 5, "rewardPoints": 100},
-          {"id": "starve", "kind": "fear", "name": "Go hungry",
-           "trigger": {"motiveBelow": {"motive": "hunger", "level": 10}},
-           "aspiration": 10, "rewardPoints": 50}
-        ]}
+        let catalog = try WantFearCatalog(xmlData: Data("""
+        <swaf>
+          <entry id="get-promoted" kind="want" name="Get promoted" weight="2" aspiration="20" reward-points="1500">
+            <required-tags><tag value="stage:adult"/></required-tags>
+            <tag-weights><tag value="aspiration:fortune" weight="3"/></tag-weights>
+            <trigger><event id="promoted"/></trigger>
+          </entry>
+          <entry id="sleep" kind="want" name="Sleep in a bed" aspiration="5" reward-points="100">
+            <motive-weights><motive name="energy" weight="4"/></motive-weights>
+            <trigger><interaction-completed item-definition="bed"/></trigger>
+          </entry>
+          <entry id="starve" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
+            <trigger><motive-below name="hunger" level="10"/></trigger>
+          </entry>
+        </swaf>
         """.utf8))
 
         let promoted = try #require(catalog.definition(for: id("get-promoted")))
@@ -37,55 +39,107 @@ struct AspirationTests {
         #expect(catalog.definitions.map(\.id.rawValue) == ["get-promoted", "sleep", "starve"])
     }
 
-    @Test func schemaExampleDecodes() throws {
-        let schemaURL = URL(fileURLWithPath: #filePath)
+    @Test func schemaExampleParses() throws {
+        let exampleURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
-            .appendingPathComponent("../../schema/swaf.json")
-        let schema = try JSONSerialization.jsonObject(with: Data(contentsOf: schemaURL)) as? [String: Any]
-        let example = try #require((schema?["examples"] as? [Any])?.first)
-
-        let catalog = try WantFearCatalog(jsonData: JSONSerialization.data(withJSONObject: example))
+            .appendingPathComponent("../../schema/examples/swaf.xml")
+        let catalog = try WantFearCatalog(xmlData: Data(contentsOf: exampleURL))
 
         #expect(catalog.definitions.map(\.id.rawValue) == ["get-promoted", "go-hungry", "sleep-in-bed"])
     }
 
     @Test func catalogRejectsInvalidContent() throws {
         func decode(_ entry: String) throws {
-            _ = try WantFearCatalog(jsonData: Data(#"{"entries": [\#(entry)]}"#.utf8))
+            _ = try WantFearCatalog(xmlData: Data("<swaf>\(entry)</swaf>".utf8))
         }
 
         #expect(throws: WantFearCatalogError.unknownMotive("thirst")) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{"event":"e"},"motiveWeights":{"thirst":1},"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+              <motive-weights><motive name="thirst" weight="1"/></motive-weights>
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{},"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"<entry id="a" kind="want" name="A" aspiration="1" reward-points="1"><trigger/></entry>"#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{"interactionCompleted":{}},"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+              <trigger><interaction-completed/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
-            try decode(#"{"id":"a","kind":"fear","name":"A","trigger":{"motiveBelow":{"motive":"fun","level":120}},"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+              <trigger><event id="e"/><motive-below name="fun" level="20"/></trigger>
+            </entry>
+            """#)
+        }
+        #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
+            try decode(#"""
+            <entry id="a" kind="fear" name="A" aspiration="1" reward-points="1">
+              <trigger><motive-below name="fun" level="120"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.emptyName(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"","trigger":{"event":"e"},"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="" aspiration="1" reward-points="1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.invalidWeight(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{"event":"e"},"weight":-1,"aspiration":1,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" weight="-1" aspiration="1" reward-points="1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.invalidAspirationPoints(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{"event":"e"},"aspiration":101,"rewardPoints":1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" aspiration="101" reward-points="1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearDefinitionError.invalidRewardPoints(try id("a"))) {
-            try decode(#"{"id":"a","kind":"want","name":"A","trigger":{"event":"e"},"aspiration":1,"rewardPoints":-1}"#)
+            try decode(#"""
+            <entry id="a" kind="want" name="A" aspiration="1" reward-points="-1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
-        #expect(throws: DecodingError.self) {
-            try decode(#"{"id":"","kind":"want","name":"A","trigger":{"event":"e"},"aspiration":1,"rewardPoints":1}"#)
+        #expect(throws: Error.self) {
+            try decode(#"""
+            <entry id="" kind="want" name="A" aspiration="1" reward-points="1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
         }
         #expect(throws: WantFearCatalogError.duplicateID(try id("a"))) {
             try WantFearCatalog(definitions: [
                 want("a", trigger: .gameEvent(event("e"))),
                 want("a", trigger: .gameEvent(event("e"))),
             ])
+        }
+    }
+
+    @Test func catalogRejectsEntityDeclarations() throws {
+        let xml = """
+        <!DOCTYPE swaf [<!ENTITY label "Unexpected">]>
+        <swaf>
+          <entry id="a" kind="want" name="&label;" aspiration="1" reward-points="1">
+            <trigger><event id="e"/></trigger>
+          </entry>
+        </swaf>
+        """
+
+        #expect(throws: Error.self) {
+            try WantFearCatalog(xmlData: Data(xml.utf8))
         }
     }
 
