@@ -99,10 +99,12 @@ public struct WantFearSlot: Equatable, Sendable {
     }
 }
 
-/// One Sim's wants and fears board, aspiration, and reward points.
+/// One Sim's wants and fears board, memory history, aspiration, and reward
+/// points.
 ///
 /// A new Sim starts with an empty board; call `AspirationSystem.reroll` to
-/// fill it. A saved board can be restored by passing its slots.
+/// fill it. A saved board and memory history can be restored by passing their
+/// values to the initializer.
 public struct AspirationState: Equatable, Sendable {
     /// The lowest aspiration value.
     public static let minimumAspiration = MotiveLevels.minimumValue
@@ -122,6 +124,9 @@ public struct AspirationState: Equatable, Sendable {
     /// Current fears in slot order.
     public internal(set) var fears: [WantFearSlot]
 
+    /// Notable game-reported facts, in the order they were recorded.
+    public private(set) var memories: [SWAFMemory]
+
     /// The aspiration bar, from 0 to 100.
     public internal(set) var aspiration: Double
 
@@ -129,20 +134,24 @@ public struct AspirationState: Equatable, Sendable {
     public internal(set) var rewardPoints: Int
 
     var randomState: UInt64
+    private var memoryIDs: Set<MemoryID>
 
-    /// Creates a state, optionally restoring a saved board.
+    /// Creates a state, optionally restoring a saved board and memory history.
     ///
     /// The seed makes every roll repeatable. Board entries are checked
     /// against the catalog when an operation uses them.
     ///
     /// - Throws: ``AspirationError`` if aspiration is non-finite or outside
     ///   `0...100`, reward points are negative, an entry appears twice, or
-    ///   an entry's age is negative or non-finite.
+    ///   an entry's age is negative or non-finite. Throws
+    ///   ``SWAFMemoryError/duplicateID(_:)`` if a memory occurrence ID
+    ///   appears more than once.
     public init(
         simID: SimID,
         profile: AspirationProfile,
         wants: [WantFearSlot] = [],
         fears: [WantFearSlot] = [],
+        memories: [SWAFMemory] = [],
         aspiration: Double = 50,
         rewardPoints: Int = 0,
         seed: UInt64
@@ -154,6 +163,12 @@ public struct AspirationState: Equatable, Sendable {
             }
             guard slot.ageSeconds.isFinite, slot.ageSeconds >= 0 else {
                 throw AspirationError.invalidSlotAge(slot.definitionID)
+            }
+        }
+        var memoryIDs: Set<MemoryID> = []
+        for memory in memories {
+            guard memoryIDs.insert(memory.id).inserted else {
+                throw SWAFMemoryError.duplicateID(memory.id)
             }
         }
         guard aspiration.isFinite,
@@ -168,9 +183,11 @@ public struct AspirationState: Equatable, Sendable {
         self.profile = profile
         self.wants = wants
         self.fears = fears
+        self.memories = memories
         self.aspiration = aspiration
         self.rewardPoints = rewardPoints
         randomState = seed
+        self.memoryIDs = memoryIDs
     }
 
     /// The board for one kind, in slot order.
@@ -183,6 +200,15 @@ public struct AspirationState: Equatable, Sendable {
         case .want: wants = slots
         case .fear: fears = slots
         }
+    }
+
+    func containsMemory(withID id: MemoryID) -> Bool {
+        memoryIDs.contains(id)
+    }
+
+    mutating func appendMemory(_ memory: SWAFMemory) {
+        memories.append(memory)
+        memoryIDs.insert(memory.id)
     }
 
     /// Returns a uniform value in `0..<1` and advances the generator.

@@ -123,6 +123,25 @@ public enum AspirationSystem {
         }
     }
 
+    /// Adds a notable game-reported fact to one Sim's memory history.
+    ///
+    /// Memories are kept in report order. The same occurrence ID can be used
+    /// in another Sim's history, but not twice in this one.
+    ///
+    /// - Throws: ``SWAFMemoryError/duplicateID(_:)`` if this history already
+    ///   contains the memory's occurrence ID.
+    public static func recordMemory(
+        _ memory: SWAFMemory,
+        in state: AspirationState
+    ) throws -> AspirationState {
+        guard !state.containsMemory(withID: memory.id) else {
+            throw SWAFMemoryError.duplicateID(memory.id)
+        }
+        var next = state
+        next.appendMemory(memory)
+        return next
+    }
+
     /// Fulfills entries triggered by a game-reported event.
     public static func report(
         _ gameEvent: GameEventID,

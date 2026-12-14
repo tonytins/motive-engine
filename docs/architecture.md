@@ -419,6 +419,12 @@ actions, or free will.
   a `TimedBuff` granted whenever a want is fulfilled. SWAF does not apply it:
   the update's `commands` carry `applyBuff` commands for the game to pass to
   the next session step.
+- **Memories.** An `AspirationState` stores notable facts explicitly reported
+  by the game as `SWAFMemory` values, in report order. Each record has a
+  per-Sim occurrence ID, a game-defined event ID, and optional related Sim
+  and item IDs. Games can read the history; duplicate occurrence IDs in one
+  Sim's history are rejected. Step events are not automatically copied into
+  memories.
 
 Operations are pure: each returns a new state and ordered
 `AspirationEvent` values, and leaves the state unchanged on error. Wants and

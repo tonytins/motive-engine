@@ -7,7 +7,9 @@ The core is needs-driven: Sims have motives that decay, and with free will they 
 - **Buffs** are passive effects on motives, such as ambient items or a temporary mood. They live in the core but do nothing unless a game adds rules or timed buffs.
 - **Robusta** is a scripting language for item interactions. Scripts read a Sim's state through a typed boundary, and the simulation session runs them when an action starts to decide its motive effects.
 - **Content packs** carry base content, expansions, and mods in one format: a manifest, item definitions, and scripts. Packs declare dependencies, and their IDs are namespaced so mods can only replace content they deliberately override.
-- **Wants and fears (SWAF)** ship as a separate, optional `MotiveEngineSWAF` product. It supports want-and-fear boards and wish-style promised entries, and only observes the simulation, so a basic game can leave it out entirely.
+- **Wants and fears (SWAF)** ship as a separate, optional `MotiveEngineSWAF`
+  product. It supports want-and-fear boards, wish-style promises, and per-Sim
+  memories of game-reported events; a basic game can leave it out entirely.
 
 In theory, it should be possible run this from the terminal using nothing but an ASCII interface and emojis.
 
