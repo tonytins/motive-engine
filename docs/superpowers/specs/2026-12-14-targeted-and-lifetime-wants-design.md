@@ -15,7 +15,7 @@ more relatable without making SWAF responsible for UI or player input.
   definition or interaction definition.
 - Keep target references stable while an entry remains on the board.
 - Add a separate lifetime-goal state with progress tracked by SWAF from
--  matching the Sim's memories.
+  matching the Sim's memories.
 - Record meaningful, game-reported facts in a per-Sim history that games can
   read.
 - Let games recommend lifetime goals from aspiration/personality-like tags

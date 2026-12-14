@@ -276,6 +276,14 @@ the XML data to `WantFearCatalog(xmlData:)`. The full schema is
 [`schema/swaf.xsd`](../schema/swaf.xsd), and the complete example is
 [`schema/examples/swaf.xml`](../schema/examples/swaf.xml).
 
+Targets are runtime board state, not catalog content. A game can assign a
+`WantFearTarget.sim` or `WantFearTarget.item` with
+`AspirationSystem.setTarget`. Game-event triggers support either target;
+completed-interaction triggers support a specific placed item; motive
+threshold triggers cannot be targeted. Entries without a target remain
+wildcards. If a target is removed from the world, the game must explicitly
+cancel or retarget that board entry.
+
 ## Load order
 
 The game or player decides the order packs load in. The engine changes it

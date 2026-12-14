@@ -36,6 +36,8 @@ events, and apply any returned commands in the next step.
 - ``WantFearSlot``
 - ``WantFearKind``
 - ``WantFearTrigger``
+- ``WantFearTarget``
+- ``WantFearTargetError``
 
 ### Memory History
 

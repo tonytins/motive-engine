@@ -108,13 +108,23 @@ public enum AspirationSystem {
             return action.offer
         }
 
-        return try fulfill(state, catalog: catalog, motives: motives) { definition in
+        return try fulfill(state, catalog: catalog, motives: motives) { definition, slot in
             switch definition.trigger {
             case .gameEvent:
                 return false
             case let .interactionCompleted(itemDefinitionID, interactionDefinitionID):
                 return completedOffers.contains { offer in
-                    (itemDefinitionID.map { $0 == offer.itemDefinitionID } ?? true)
+                    let matchesTarget: Bool
+                    switch slot.target {
+                    case nil:
+                        matchesTarget = true
+                    case let .item(itemInstanceID):
+                        matchesTarget = itemInstanceID == offer.itemInstanceID
+                    case .sim:
+                        matchesTarget = false
+                    }
+                    return matchesTarget
+                        && (itemDefinitionID.map { $0 == offer.itemDefinitionID } ?? true)
                         && (interactionDefinitionID.map { $0 == offer.interactionDefinitionID } ?? true)
                 }
             case let .motiveBelow(motiveType, level):
@@ -143,14 +153,24 @@ public enum AspirationSystem {
     }
 
     /// Fulfills entries triggered by a game-reported event.
+    ///
+    /// Untargeted entries match regardless of `target`. A targeted entry
+    /// matches only when `target` is the same Sim or item.
     public static func report(
         _ gameEvent: GameEventID,
         to state: AspirationState,
+        target: WantFearTarget? = nil,
         catalog: WantFearCatalog,
         motives: MotiveLevels
     ) throws -> AspirationUpdate {
-        try fulfill(state, catalog: catalog, motives: motives) {
-            $0.trigger == .gameEvent(gameEvent)
+        try fulfill(state, catalog: catalog, motives: motives) { definition, slot in
+            guard definition.trigger == .gameEvent(gameEvent) else {
+                return false
+            }
+            guard let slotTarget = slot.target else {
+                return true
+            }
+            return slotTarget == target
         }
     }
 
@@ -169,7 +189,9 @@ public enum AspirationSystem {
         guard (state.wants + state.fears).contains(where: { $0.definitionID == id }) else {
             throw AspirationError.notOnBoard(id)
         }
-        return try fulfill(state, catalog: catalog, motives: motives) { $0.id == id }
+        return try fulfill(state, catalog: catalog, motives: motives) { definition, _ in
+            definition.id == id
+        }
     }
 
     /// Locks an entry so rerolls keep it until it is fulfilled.
@@ -186,6 +208,46 @@ public enum AspirationSystem {
     /// - Throws: `AspirationError.notOnBoard` if the entry is not shown.
     public static func unlock(_ id: WantFearID, in state: AspirationState) throws -> AspirationState {
         try setLock(false, on: id, in: state)
+    }
+
+    /// Sets or clears the target of an entry on the Sim's board.
+    ///
+    /// Game-event triggers can target a Sim or item. Completed-interaction
+    /// triggers can target an item instance. Motive triggers cannot be
+    /// targeted. Passing `nil` clears an existing target.
+    ///
+    /// - Throws: `AspirationError.notOnBoard`, `.missingDefinition`, or
+    ///   `.kindMismatch`, or ``WantFearTargetError/incompatibleTarget(wantFearID:target:)``.
+    public static func setTarget(
+        _ target: WantFearTarget?,
+        for id: WantFearID,
+        in state: AspirationState,
+        catalog: WantFearCatalog
+    ) throws -> AspirationState {
+        for kind in [WantFearKind.want, .fear] {
+            var slots = state.slots(for: kind)
+            guard let index = slots.firstIndex(where: { $0.definitionID == id }) else {
+                continue
+            }
+            let slot = slots[index]
+            let definition = try definition(for: slot, of: kind, in: catalog, validatingTarget: false)
+            if let target, !supportsTarget(target, for: definition.trigger) {
+                throw WantFearTargetError.incompatibleTarget(wantFearID: id, target: target)
+            }
+            guard slot.target != target else {
+                return state
+            }
+            slots[index] = WantFearSlot(
+                definitionID: id,
+                isLocked: slot.isLocked,
+                ageSeconds: slot.ageSeconds,
+                target: target
+            )
+            var next = state
+            next.setSlots(slots, for: kind)
+            return next
+        }
+        throw AspirationError.notOnBoard(id)
     }
 
     /// Removes an entry, locked or not, leaving its slot empty until the next reroll.
@@ -227,7 +289,8 @@ public enum AspirationSystem {
                 let aged = WantFearSlot(
                     definitionID: slot.definitionID,
                     isLocked: slot.isLocked,
-                    ageSeconds: slot.ageSeconds + elapsedSeconds
+                    ageSeconds: slot.ageSeconds + elapsedSeconds,
+                    target: slot.target
                 )
                 if !aged.isLocked,
                    let lifetime = state.profile.offerLifetimeSeconds,
@@ -271,7 +334,7 @@ public enum AspirationSystem {
         _ state: AspirationState,
         catalog: WantFearCatalog,
         motives: MotiveLevels,
-        matching isTriggered: (WantFearDefinition) -> Bool
+        matching isTriggered: (WantFearDefinition, WantFearSlot) -> Bool
     ) throws -> AspirationUpdate {
         var next = state
         var events: [AspirationEvent] = []
@@ -282,7 +345,7 @@ public enum AspirationSystem {
             for (index, slot) in original.enumerated() {
                 let definition = try definition(for: slot, of: kind, in: catalog)
                 guard slot.isLocked || !state.profile.requiresPromise,
-                      isTriggered(definition)
+                      isTriggered(definition, slot)
                 else {
                     continue
                 }
@@ -411,7 +474,8 @@ public enum AspirationSystem {
             slots[index] = WantFearSlot(
                 definitionID: id,
                 isLocked: isLocked,
-                ageSeconds: slots[index].ageSeconds
+                ageSeconds: slots[index].ageSeconds,
+                target: slots[index].target
             )
             next.setSlots(slots, for: kind)
             return next
@@ -422,7 +486,8 @@ public enum AspirationSystem {
     private static func definition(
         for slot: WantFearSlot,
         of kind: WantFearKind,
-        in catalog: WantFearCatalog
+        in catalog: WantFearCatalog,
+        validatingTarget: Bool = true
     ) throws -> WantFearDefinition {
         guard let definition = catalog.definition(for: slot.definitionID) else {
             throw AspirationError.missingDefinition(slot.definitionID)
@@ -430,7 +495,30 @@ public enum AspirationSystem {
         guard definition.kind == kind else {
             throw AspirationError.kindMismatch(slot.definitionID)
         }
+        if validatingTarget,
+           let target = slot.target,
+           !supportsTarget(target, for: definition.trigger)
+        {
+            throw WantFearTargetError.incompatibleTarget(
+                wantFearID: slot.definitionID,
+                target: target
+            )
+        }
         return definition
+    }
+
+    private static func supportsTarget(_ target: WantFearTarget, for trigger: WantFearTrigger) -> Bool {
+        switch trigger {
+        case .gameEvent:
+            return true
+        case .interactionCompleted:
+            if case .item = target {
+                return true
+            }
+            return false
+        case .motiveBelow:
+            return false
+        }
     }
 
     private static func clampedAspiration(_ value: Double) -> Double {

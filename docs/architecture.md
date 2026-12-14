@@ -404,6 +404,12 @@ actions, or free will.
   step's events and from motives below a level. `report` handles named game
   events, such as a promotion, and `fulfill` completes one entry directly.
   Each fulfilled slot is rerolled once, never to the same entry.
+- **Targets.** A board entry can be bound to one Sim or placed item through
+  `AspirationSystem.setTarget`. Game-event triggers accept either target;
+  completed-interaction triggers accept a placed item and match its exact
+  instance ID; motive thresholds cannot be targeted. Untargeted entries remain
+  wildcards. The game explicitly cancels or retargets an entry if its target
+  leaves the world.
 - **Scores.** A fulfilled want raises the 0–100 aspiration bar and earns
   reward points; a realized fear lowers both, without reward points going
   below zero. `decay` lowers the bar over time. A profile can stop tracking
@@ -427,8 +433,8 @@ actions, or free will.
   memories.
 
 Operations are pure: each returns a new state and ordered
-`AspirationEvent` values, and leaves the state unchanged on error. Wants and
-fears that target a specific Sim or item, and lifetime wants, are planned.
+`AspirationEvent` values, and leaves the state unchanged on error. Lifetime
+wants, derived from the Sim's memory history, are planned.
 
 Robusta is an independent scripting subsystem for authorable behavior.
 It connects to item interactions through a narrow, typed boundary:

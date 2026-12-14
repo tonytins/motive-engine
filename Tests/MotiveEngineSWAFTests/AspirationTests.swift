@@ -277,6 +277,205 @@ struct AspirationTests {
         #expect(try AspirationSystem.report(event("unrelated"), to: state, catalog: catalog, motives: motives()).state == state)
     }
 
+    @Test func itemTargetsMatchOnlyTheSamePlacedItem() throws {
+        let catalog = try makeCatalog()
+        let state = try board(makeState(), wants: ["sleep"], fears: [])
+        let target = WantFearTarget.item(try #require(ItemInstanceID("bed-2")))
+        let targeted = try AspirationSystem.setTarget(
+            target,
+            for: id("sleep"),
+            in: state,
+            catalog: catalog
+        )
+
+        let otherBed = try AspirationSystem.observe(
+            targeted,
+            events: [completedAction(item: "bed", interaction: "sleep", itemInstanceID: "bed-1")],
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(otherBed.events.isEmpty)
+        #expect(otherBed.state == targeted)
+
+        let targetBed = try AspirationSystem.observe(
+            targeted,
+            events: [completedAction(item: "bed", interaction: "sleep", itemInstanceID: "bed-2")],
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(targetBed.events == [
+            .wantFulfilled(
+                simID: try simID(),
+                wantFearID: try id("sleep"),
+                aspirationChange: 5,
+                rewardPointChange: 100
+            ),
+        ])
+    }
+
+    @Test func gameEventTargetsMatchExactlyAndUntargetedEntriesRemainWildcards() throws {
+        let targetFear = try WantFearDefinition(
+            id: id("met-target"),
+            kind: .fear,
+            name: "Met the target",
+            trigger: .gameEvent(event("met-target")),
+            aspirationPoints: 4,
+            rewardPoints: 5
+        )
+        let catalog = try WantFearCatalog(definitions: makeCatalog().definitions + [targetFear])
+        let state = try board(makeState(), wants: ["promoted", "chat"], fears: ["met-target"])
+        let targetSim = WantFearTarget.sim(try #require(SimID("target")))
+        let otherSim = WantFearTarget.sim(try #require(SimID("other")))
+        let targeted = try AspirationSystem.setTarget(
+            targetSim,
+            for: id("promoted"),
+            in: state,
+            catalog: catalog
+        )
+        let withTargetedFear = try AspirationSystem.setTarget(
+            targetSim,
+            for: id("met-target"),
+            in: targeted,
+            catalog: catalog
+        )
+
+        let missingTarget = try AspirationSystem.report(
+            event("promoted"),
+            to: withTargetedFear,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(missingTarget.state == withTargetedFear)
+
+        let otherTarget = try AspirationSystem.report(
+            event("promoted"),
+            to: withTargetedFear,
+            target: otherSim,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(otherTarget.state == withTargetedFear)
+
+        let matchedWant = try AspirationSystem.report(
+            event("promoted"),
+            to: withTargetedFear,
+            target: targetSim,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(matchedWant.events == [
+            .wantFulfilled(
+                simID: try simID(),
+                wantFearID: try id("promoted"),
+                aspirationChange: 20,
+                rewardPointChange: 1_500
+            ),
+        ])
+
+        let matchedFear = try AspirationSystem.report(
+            event("met-target"),
+            to: withTargetedFear,
+            target: targetSim,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(matchedFear.events == [
+            .fearRealized(
+                simID: try simID(),
+                wantFearID: try id("met-target"),
+                aspirationChange: -4,
+                rewardPointChange: 0
+            ),
+        ])
+
+        let wildcard = try AspirationSystem.report(
+            event("chatted"),
+            to: withTargetedFear,
+            target: otherSim,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(wildcard.events == [
+            .wantFulfilled(
+                simID: try simID(),
+                wantFearID: try id("chat"),
+                aspirationChange: 1,
+                rewardPointChange: 1
+            ),
+        ])
+    }
+
+    @Test func targetsSurviveLockingRerollAndAgingAndCanBeCleared() throws {
+        let catalog = try makeCatalog()
+        let state = try board(makeState(), wants: ["promoted"], fears: [])
+        let target = WantFearTarget.sim(try #require(SimID("target")))
+        let assigned = try AspirationSystem.setTarget(
+            target,
+            for: id("promoted"),
+            in: state,
+            catalog: catalog
+        )
+        let locked = try AspirationSystem.lock(id("promoted"), in: assigned)
+        let rerolled = try AspirationSystem.reroll(locked, catalog: catalog, motives: motives())
+        let aged = try AspirationSystem.advance(rerolled.state, bySeconds: 2)
+
+        #expect(rerolled.state.wants.first?.target == target)
+        #expect(aged.state.wants.first?.target == target)
+        #expect(try AspirationSystem.unlock(id("promoted"), in: aged.state).wants.first?.target == target)
+
+        let cleared = try AspirationSystem.setTarget(
+            nil,
+            for: id("promoted"),
+            in: aged.state,
+            catalog: catalog
+        )
+        #expect(cleared.wants.first?.target == nil)
+    }
+
+    @Test func incompatibleTargetsAreReportedWithoutChangingState() throws {
+        let catalog = try makeCatalog()
+        let state = try board(makeState(), wants: ["sleep"], fears: ["starve"])
+        let targetSim = WantFearTarget.sim(try #require(SimID("target")))
+        let targetItem = WantFearTarget.item(try #require(ItemInstanceID("bed-1")))
+
+        #expect(throws: WantFearTargetError.incompatibleTarget(
+            wantFearID: try id("sleep"),
+            target: targetSim
+        )) {
+            try AspirationSystem.setTarget(targetSim, for: id("sleep"), in: state, catalog: catalog)
+        }
+        #expect(throws: WantFearTargetError.incompatibleTarget(
+            wantFearID: try id("starve"),
+            target: targetItem
+        )) {
+            try AspirationSystem.setTarget(targetItem, for: id("starve"), in: state, catalog: catalog)
+        }
+        #expect(throws: AspirationError.notOnBoard(try id("missing"))) {
+            try AspirationSystem.setTarget(targetSim, for: id("missing"), in: state, catalog: catalog)
+        }
+        #expect(state.wants.first?.target == nil)
+
+        let restoredInvalidTarget = try AspirationState(
+            simID: state.simID,
+            profile: state.profile,
+            wants: [WantFearSlot(definitionID: id("sleep"), target: targetSim)],
+            fears: state.fears,
+            seed: 1
+        )
+        #expect(throws: WantFearTargetError.incompatibleTarget(
+            wantFearID: try id("sleep"),
+            target: targetSim
+        )) {
+            try AspirationSystem.observe(
+                restoredInvalidTarget,
+                events: [],
+                catalog: catalog,
+                motives: motives()
+            )
+        }
+        #expect(restoredInvalidTarget.wants.first?.target == targetSim)
+    }
+
     @Test func untrackedSimsEarnPointsWithoutMovingTheBar() throws {
         let catalog = try makeCatalog()
         let profile = try AspirationProfile(wantSlots: 2, fearSlots: 1, tracksAspiration: false)
@@ -633,6 +832,7 @@ struct AspirationTests {
     private func completedAction(
         item: String,
         interaction: String,
+        itemInstanceID rawItemInstanceID: String? = nil,
         simID rawSimID: String = "sim",
         completed: Bool = true
     ) throws -> SimulationEvent {
@@ -654,7 +854,7 @@ struct AspirationTests {
             ),
         ])
         let placed = PlacedItem(
-            id: try #require(ItemInstanceID("\(item)-1")),
+            id: try #require(ItemInstanceID(rawItemInstanceID ?? "\(item)-1")),
             definitionID: definitionID,
             position: GridPosition(x: 0, y: 0)
         )

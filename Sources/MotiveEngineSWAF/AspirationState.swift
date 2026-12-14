@@ -91,11 +91,20 @@ public struct WantFearSlot: Equatable, Sendable {
     /// Simulated seconds since the entry was rolled.
     public let ageSeconds: Double
 
+    /// The specific Sim or item this entry refers to, if any.
+    public let target: WantFearTarget?
+
     /// Creates a board entry.
-    public init(definitionID: WantFearID, isLocked: Bool = false, ageSeconds: Double = 0) {
+    public init(
+        definitionID: WantFearID,
+        isLocked: Bool = false,
+        ageSeconds: Double = 0,
+        target: WantFearTarget? = nil
+    ) {
         self.definitionID = definitionID
         self.isLocked = isLocked
         self.ageSeconds = ageSeconds
+        self.target = target
     }
 }
 
