@@ -136,6 +136,5 @@ would make persistence depend on short-term lock limits and reroll rules.
 
 ## Left to the builder
 
-The related-wish bonus listed in the Nishi-Kyushu roadmap is not specified in
-this design and remains out of scope until its relationship and scoring rule
-are decided.
+The later [Yamanote design](./2026-12-14-yamanote-design.md) specifies the
+related-want bonus and supersedes this deferred item.

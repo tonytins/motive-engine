@@ -96,18 +96,15 @@ public struct WantFearDefinition: Equatable, Sendable {
     /// Sim is more likely to roll an entry weighted toward energy.
     public let motiveWeights: [MotiveType: Double]
 
-    /// Aspiration gained for a want or lost for a fear, from 0 to 100.
-    public let aspirationPoints: Double
-
-    /// Reward points earned for a want or lost for a fear.
+    /// Points earned for a want or lost for a fear.
     public let rewardPoints: Int
 
     /// Creates validated want or fear content.
     ///
     /// - Throws: ``WantFearDefinitionError`` for an empty name, an
     ///   interaction trigger without identifiers, a motive level outside
-    ///   `0...100`, non-finite or negative base weight, non-finite tag or
-    ///   motive weights, or out-of-range points.
+    ///   non-finite or negative base weight, non-finite tag or motive weights,
+    ///   or negative reward points.
     public init(
         id: WantFearID,
         kind: WantFearKind,
@@ -117,7 +114,6 @@ public struct WantFearDefinition: Equatable, Sendable {
         baseWeight: Double = 1,
         tagWeights: [SWAFTag: Double] = [:],
         motiveWeights: [MotiveType: Double] = [:],
-        aspirationPoints: Double,
         rewardPoints: Int
     ) throws {
         guard !name.isEmpty else {
@@ -141,11 +137,6 @@ public struct WantFearDefinition: Equatable, Sendable {
         else {
             throw WantFearDefinitionError.invalidWeight(id)
         }
-        guard aspirationPoints.isFinite,
-              (0 ... AspirationState.maximumAspiration).contains(aspirationPoints)
-        else {
-            throw WantFearDefinitionError.invalidAspirationPoints(id)
-        }
         guard rewardPoints >= 0 else {
             throw WantFearDefinitionError.invalidRewardPoints(id)
         }
@@ -158,7 +149,6 @@ public struct WantFearDefinition: Equatable, Sendable {
         self.baseWeight = baseWeight
         self.tagWeights = tagWeights
         self.motiveWeights = motiveWeights
-        self.aspirationPoints = aspirationPoints
         self.rewardPoints = rewardPoints
     }
 
@@ -194,9 +184,6 @@ public enum WantFearDefinitionError: Error, Equatable, Sendable {
 
     /// A weight is non-finite, or the base weight is negative.
     case invalidWeight(WantFearID)
-
-    /// Aspiration points are non-finite or outside `0...100`.
-    case invalidAspirationPoints(WantFearID)
 
     /// Reward points are negative.
     case invalidRewardPoints(WantFearID)
@@ -296,7 +283,7 @@ public struct WantFearCatalog: Sendable {
 private extension WantFearCatalog {
     static func definition(from element: SWAFXMLElement) throws -> WantFearDefinition {
         try element.validate(
-            attributes: ["id", "kind", "name", "weight", "aspiration", "reward-points"],
+            attributes: ["id", "kind", "name", "weight", "reward-points"],
             children: ["required-tags", "tag-weights", "motive-weights", "trigger"]
         )
 
@@ -309,7 +296,6 @@ private extension WantFearCatalog {
             throw SWAFXMLError.invalidValue(kindValue, element: element.name, attribute: "kind")
         }
         let name = try element.requiredAttribute("name")
-        let aspiration = try doubleAttribute("aspiration", from: element)
         let rewardPoints = try integerAttribute("reward-points", from: element)
         let baseWeight: Double
         if element.optionalAttribute("weight") != nil {
@@ -372,7 +358,6 @@ private extension WantFearCatalog {
             baseWeight: baseWeight,
             tagWeights: tagWeights,
             motiveWeights: motiveWeights,
-            aspirationPoints: aspiration,
             rewardPoints: rewardPoints
         )
     }

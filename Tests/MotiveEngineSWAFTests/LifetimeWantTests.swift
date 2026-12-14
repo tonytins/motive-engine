@@ -8,7 +8,7 @@ struct LifetimeWantTests {
     @Test func catalogDecodesLifetimeWantsAndRecommendations() throws {
         let catalog = try WantFearCatalog(xmlData: Data("""
         <swaf>
-          <entry id="chat" kind="want" name="Chat" aspiration="1" reward-points="1">
+          <entry id="chat" kind="want" name="Chat" reward-points="1">
             <trigger><event id="chatted"/></trigger>
           </entry>
           <lifetime-wants>

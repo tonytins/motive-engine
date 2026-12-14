@@ -29,6 +29,9 @@ public struct AspirationProfile: Equatable, Sendable {
     /// townies, whose bar should not move.
     public let tracksAspiration: Bool
 
+    /// Whether realizing fears can lower the reward-point balance below zero.
+    public let allowsNegativeRewardPoints: Bool
+
     /// Whether only locked (promised) entries can be fulfilled.
     public let requiresPromise: Bool
 
@@ -55,6 +58,7 @@ public struct AspirationProfile: Equatable, Sendable {
         fearSlots: Int = 3,
         lockLimit: Int = 1,
         tracksAspiration: Bool = true,
+        allowsNegativeRewardPoints: Bool = false,
         requiresPromise: Bool = false,
         offerLifetimeSeconds: Double? = nil,
         fulfillmentBuff: TimedBuff? = nil
@@ -72,6 +76,7 @@ public struct AspirationProfile: Equatable, Sendable {
         self.fearSlots = fearSlots
         self.lockLimit = lockLimit
         self.tracksAspiration = tracksAspiration
+        self.allowsNegativeRewardPoints = allowsNegativeRewardPoints
         self.requiresPromise = requiresPromise
         self.offerLifetimeSeconds = offerLifetimeSeconds
         self.fulfillmentBuff = fulfillmentBuff
@@ -141,7 +146,8 @@ public struct AspirationState: Equatable, Sendable {
     /// The aspiration bar, from 0 to 100.
     public internal(set) var aspiration: Double
 
-    /// Reward points available to spend. Never negative.
+    /// Reward points available to spend. May be negative when the profile
+    /// allows fear losses to exceed the current balance.
     public internal(set) var rewardPoints: Int
 
     var randomState: UInt64
@@ -164,8 +170,8 @@ public struct AspirationState: Equatable, Sendable {
     ///   - seed: The deterministic seed for future rolls.
     ///   - lifetimeWant: The selected goal to restore, if any.
     /// - Throws: ``AspirationError`` if aspiration is non-finite or outside
-    ///   `0...100`, reward points are negative, an entry appears twice, or
-    ///   an entry's age is negative or non-finite. Throws
+    ///   `0...100`, reward points are negative when disallowed, an entry
+    ///   appears twice, or an entry's age is negative or non-finite. Throws
     ///   ``SWAFMemoryError/duplicateID(_:)`` if a memory occurrence ID
     ///   appears more than once.
     public init(
@@ -199,7 +205,7 @@ public struct AspirationState: Equatable, Sendable {
         else {
             throw AspirationError.invalidAspiration
         }
-        guard rewardPoints >= 0 else {
+        guard profile.allowsNegativeRewardPoints || rewardPoints >= 0 else {
             throw AspirationError.invalidRewardPoints
         }
         self.simID = simID
@@ -263,8 +269,11 @@ public enum AspirationError: Error, Equatable, Sendable {
     /// Aspiration is non-finite or outside `0...100`.
     case invalidAspiration
 
-    /// Reward points are negative.
+    /// Reward points are negative when the profile disallows fear losses below zero.
     case invalidRewardPoints
+
+    /// A reward-point addition or subtraction would overflow.
+    case rewardPointsOverflow
 
     /// A board entry refers to a definition missing from the catalog.
     case missingDefinition(WantFearID)

@@ -10,16 +10,16 @@ struct AspirationTests {
     @Test func catalogDecodesEveryTriggerAndWeight() throws {
         let catalog = try WantFearCatalog(xmlData: Data("""
         <swaf>
-          <entry id="get-promoted" kind="want" name="Get promoted" weight="2" aspiration="20" reward-points="1500">
+          <entry id="get-promoted" kind="want" name="Get promoted" weight="2" reward-points="1500">
             <required-tags><tag value="stage:adult"/></required-tags>
             <tag-weights><tag value="aspiration:fortune" weight="3"/></tag-weights>
             <trigger><event id="promoted"/></trigger>
           </entry>
-          <entry id="sleep" kind="want" name="Sleep in a bed" aspiration="5" reward-points="100">
+          <entry id="sleep" kind="want" name="Sleep in a bed" reward-points="100">
             <motive-weights><motive name="energy" weight="4"/></motive-weights>
             <trigger><interaction-completed item-definition="bed"/></trigger>
           </entry>
-          <entry id="starve" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
+          <entry id="starve" kind="fear" name="Go hungry" reward-points="50">
             <trigger><motive-below name="hunger" level="10"/></trigger>
           </entry>
         </swaf>
@@ -56,67 +56,67 @@ struct AspirationTests {
 
         #expect(throws: WantFearCatalogError.unknownMotive("thirst")) {
             try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+            <entry id="a" kind="want" name="A" reward-points="1">
               <motive-weights><motive name="thirst" weight="1"/></motive-weights>
               <trigger><event id="e"/></trigger>
             </entry>
             """#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
-            try decode(#"<entry id="a" kind="want" name="A" aspiration="1" reward-points="1"><trigger/></entry>"#)
+            try decode(#"<entry id="a" kind="want" name="A" reward-points="1"><trigger/></entry>"#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
             try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+            <entry id="a" kind="want" name="A" reward-points="1">
               <trigger><interaction-completed/></trigger>
             </entry>
             """#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
             try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+            <entry id="a" kind="want" name="A" reward-points="1">
               <trigger><event id="e"/><motive-below name="fun" level="20"/></trigger>
             </entry>
             """#)
         }
         #expect(throws: WantFearDefinitionError.invalidTrigger(try id("a"))) {
             try decode(#"""
-            <entry id="a" kind="fear" name="A" aspiration="1" reward-points="1">
+            <entry id="a" kind="fear" name="A" reward-points="1">
               <trigger><motive-below name="fun" level="120"/></trigger>
             </entry>
             """#)
         }
         #expect(throws: WantFearDefinitionError.emptyName(try id("a"))) {
             try decode(#"""
-            <entry id="a" kind="want" name="" aspiration="1" reward-points="1">
+            <entry id="a" kind="want" name="" reward-points="1">
               <trigger><event id="e"/></trigger>
             </entry>
             """#)
         }
         #expect(throws: WantFearDefinitionError.invalidWeight(try id("a"))) {
             try decode(#"""
-            <entry id="a" kind="want" name="A" weight="-1" aspiration="1" reward-points="1">
-              <trigger><event id="e"/></trigger>
-            </entry>
-            """#)
-        }
-        #expect(throws: WantFearDefinitionError.invalidAspirationPoints(try id("a"))) {
-            try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="101" reward-points="1">
-              <trigger><event id="e"/></trigger>
-            </entry>
-            """#)
-        }
-        #expect(throws: WantFearDefinitionError.invalidRewardPoints(try id("a"))) {
-            try decode(#"""
-            <entry id="a" kind="want" name="A" aspiration="1" reward-points="-1">
+            <entry id="a" kind="want" name="A" weight="-1" reward-points="1">
               <trigger><event id="e"/></trigger>
             </entry>
             """#)
         }
         #expect(throws: Error.self) {
             try decode(#"""
-            <entry id="" kind="want" name="A" aspiration="1" reward-points="1">
+            <entry id="a" kind="want" name="A" aspiration="1" reward-points="1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
+        }
+        #expect(throws: WantFearDefinitionError.invalidRewardPoints(try id("a"))) {
+            try decode(#"""
+            <entry id="a" kind="want" name="A" reward-points="-1">
+              <trigger><event id="e"/></trigger>
+            </entry>
+            """#)
+        }
+        #expect(throws: Error.self) {
+            try decode(#"""
+            <entry id="" kind="want" name="A" reward-points="1">
               <trigger><event id="e"/></trigger>
             </entry>
             """#)
@@ -133,7 +133,7 @@ struct AspirationTests {
         let xml = """
         <!DOCTYPE swaf [<!ENTITY label "Unexpected">]>
         <swaf>
-          <entry id="a" kind="want" name="&label;" aspiration="1" reward-points="1">
+          <entry id="a" kind="want" name="&label;" reward-points="1">
             <trigger><event id="e"/></trigger>
           </entry>
         </swaf>
@@ -221,10 +221,10 @@ struct AspirationTests {
         )
 
         #expect(update.events == [
-            .wantFulfilled(simID: try simID(), wantFearID: try id("sleep"), aspirationChange: 5, rewardPointChange: 100),
+            .wantFulfilled(simID: try simID(), wantFearID: try id("sleep"), aspirationChange: 5, rewardPointChange: 5),
         ])
         #expect(update.state.aspiration == 55)
-        #expect(update.state.rewardPoints == 100)
+        #expect(update.state.rewardPoints == 5)
         #expect(update.state.wants[1] == WantFearSlot(definitionID: try id("promoted")))
         #expect(update.state.wants[0].definitionID != (try id("sleep")))
         #expect(update.state.wants[0].definitionID != (try id("promoted")))
@@ -251,13 +251,13 @@ struct AspirationTests {
 
     @Test func realizedFearsLowerAspirationAndRewardPointsWithoutGoingNegative() throws {
         let catalog = try makeCatalog()
-        var state = try makeState(aspiration: 4, rewardPoints: 20)
+        var state = try makeState(aspiration: 4, rewardPoints: 5)
         state = try board(state, wants: [], fears: ["starve"])
 
         let update = try AspirationSystem.observe(state, events: [], catalog: catalog, motives: motives([.hunger: 5]))
 
         #expect(update.events == [
-            .fearRealized(simID: try simID(), wantFearID: try id("starve"), aspirationChange: -4, rewardPointChange: -20),
+            .fearRealized(simID: try simID(), wantFearID: try id("starve"), aspirationChange: -4, rewardPointChange: -5),
         ])
         #expect(update.state.aspiration == 0)
         #expect(update.state.rewardPoints == 0)
@@ -276,6 +276,188 @@ struct AspirationTests {
             try AspirationSystem.fulfill(id("starve"), in: state, catalog: catalog, motives: motives())
         }
         #expect(try AspirationSystem.report(event("unrelated"), to: state, catalog: catalog, motives: motives()).state == state)
+    }
+
+    @Test func relatedLifetimeWantAddsHalfRewardPointsForMatchingEventAndTarget() throws {
+        let target = WantFearTarget.sim(try #require(SimID("new-friend")))
+        let otherTarget = WantFearTarget.sim(try #require(SimID("other-friend")))
+        let friendshipEvent = try event("became-friends")
+        let lifetimeWant = try LifetimeWantDefinition(
+            id: #require(LifetimeWantID("make-a-friend")),
+            name: "Make a friend",
+            eventID: friendshipEvent,
+            requiredMemoryCount: 1
+        )
+        let want = try want("become-friends", trigger: .gameEvent(friendshipEvent), rewardPoints: 21)
+        let catalog = try WantFearCatalog(definitions: [want], lifetimeWants: [lifetimeWant])
+        let profile = try AspirationProfile(wantSlots: 1, fearSlots: 0)
+
+        func state(lifetimeTarget: WantFearTarget?, lifetimeEvent: GameEventID = friendshipEvent) throws -> AspirationState {
+            let goal: LifetimeWantDefinition
+            if lifetimeEvent == friendshipEvent {
+                goal = lifetimeWant
+            } else {
+                goal = try LifetimeWantDefinition(
+                    id: #require(LifetimeWantID("become-famous")),
+                    name: "Become famous",
+                    eventID: lifetimeEvent,
+                    requiredMemoryCount: 1
+                )
+            }
+            return try AspirationState(
+                simID: simID(),
+                profile: profile,
+                wants: [WantFearSlot(definitionID: want.id, target: target)],
+                aspiration: 40,
+                seed: 1,
+                lifetimeWant: LifetimeWantState(definitionID: goal.id, target: lifetimeTarget)
+            )
+        }
+
+        let matchingState = try state(lifetimeTarget: target)
+        let matching = try AspirationSystem.report(
+            friendshipEvent,
+            to: matchingState,
+            target: target,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(matching.events == [
+            .wantFulfilled(
+                simID: matchingState.simID,
+                wantFearID: want.id,
+                aspirationChange: 21,
+                rewardPointChange: 31
+            ),
+        ])
+        #expect(matching.state.aspiration == 61)
+        #expect(matching.state.rewardPoints == 31)
+
+        let targetMismatchState = try state(lifetimeTarget: otherTarget)
+        let targetMismatch = try AspirationSystem.report(
+            friendshipEvent,
+            to: targetMismatchState,
+            target: target,
+            catalog: catalog,
+            motives: motives()
+        )
+        #expect(targetMismatch.events == [
+            .wantFulfilled(
+                simID: targetMismatchState.simID,
+                wantFearID: want.id,
+                aspirationChange: 21,
+                rewardPointChange: 21
+            ),
+        ])
+
+        let eventMismatchState = try state(lifetimeTarget: target, lifetimeEvent: event("became-famous"))
+        let eventMismatchCatalog = try WantFearCatalog(
+            definitions: [want],
+            lifetimeWants: [
+                LifetimeWantDefinition(
+                    id: #require(LifetimeWantID("become-famous")),
+                    name: "Become famous",
+                    eventID: event("became-famous"),
+                    requiredMemoryCount: 1
+                ),
+            ]
+        )
+        let eventMismatch = try AspirationSystem.report(
+            friendshipEvent,
+            to: eventMismatchState,
+            target: target,
+            catalog: eventMismatchCatalog,
+            motives: motives()
+        )
+        #expect(eventMismatch.events.first == .wantFulfilled(
+            simID: eventMismatchState.simID,
+            wantFearID: want.id,
+            aspirationChange: 21,
+            rewardPointChange: 21
+        ))
+    }
+
+    @Test func fearCanMakeRewardBalanceNegativeWhenProfileAllowsAndOverflowIsReported() throws {
+        let fear = try WantFearDefinition(
+            id: id("starve"),
+            kind: .fear,
+            name: "Go hungry",
+            trigger: .motiveBelow(.hunger, level: 10),
+            rewardPoints: 25
+        )
+        let want = try WantFearDefinition(
+            id: id("get-rich"),
+            kind: .want,
+            name: "Get rich",
+            trigger: .gameEvent(event("earned")),
+            rewardPoints: 1
+        )
+        let catalog = try WantFearCatalog(definitions: [fear, want])
+        let profile = try AspirationProfile(
+            wantSlots: 0,
+            fearSlots: 1,
+            allowsNegativeRewardPoints: true
+        )
+        let state = try AspirationState(
+            simID: simID(),
+            profile: profile,
+            fears: [WantFearSlot(definitionID: fear.id)],
+            aspiration: 25,
+            rewardPoints: 10,
+            seed: 1
+        )
+        let update = try AspirationSystem.observe(
+            state,
+            events: [],
+            catalog: catalog,
+            motives: motives([.hunger: 5])
+        )
+
+        #expect(update.events == [
+            .fearRealized(
+                simID: state.simID,
+                wantFearID: fear.id,
+                aspirationChange: -25,
+                rewardPointChange: -25
+            ),
+        ])
+        #expect(update.state.rewardPoints == -15)
+
+        let overflowState = try AspirationState(
+            simID: simID(),
+            profile: profile,
+            fears: [WantFearSlot(definitionID: fear.id)],
+            rewardPoints: .min,
+            seed: 1
+        )
+        #expect(throws: AspirationError.rewardPointsOverflow) {
+            try AspirationSystem.observe(
+                overflowState,
+                events: [],
+                catalog: catalog,
+                motives: motives([.hunger: 5])
+            )
+        }
+        #expect(overflowState.rewardPoints == .min)
+        #expect(overflowState.fears == [WantFearSlot(definitionID: fear.id)])
+
+        let overflowWantState = try AspirationState(
+            simID: simID(),
+            profile: profile,
+            wants: [WantFearSlot(definitionID: want.id)],
+            rewardPoints: .max,
+            seed: 1
+        )
+        #expect(throws: AspirationError.rewardPointsOverflow) {
+            try AspirationSystem.report(
+                event("earned"),
+                to: overflowWantState,
+                catalog: catalog,
+                motives: motives()
+            )
+        }
+        #expect(overflowWantState.rewardPoints == .max)
+        #expect(overflowWantState.wants == [WantFearSlot(definitionID: want.id)])
     }
 
     @Test func itemTargetsMatchOnlyTheSamePlacedItem() throws {
@@ -309,7 +491,7 @@ struct AspirationTests {
                 simID: try simID(),
                 wantFearID: try id("sleep"),
                 aspirationChange: 5,
-                rewardPointChange: 100
+                rewardPointChange: 5
             ),
         ])
     }
@@ -320,8 +502,7 @@ struct AspirationTests {
             kind: .fear,
             name: "Met the target",
             trigger: .gameEvent(event("met-target")),
-            aspirationPoints: 4,
-            rewardPoints: 5
+            rewardPoints: 4
         )
         let catalog = try WantFearCatalog(definitions: makeCatalog().definitions + [targetFear])
         let state = try board(makeState(), wants: ["promoted", "chat"], fears: ["met-target"])
@@ -369,7 +550,7 @@ struct AspirationTests {
                 simID: try simID(),
                 wantFearID: try id("promoted"),
                 aspirationChange: 20,
-                rewardPointChange: 1_500
+                rewardPointChange: 20
             ),
         ])
 
@@ -490,7 +671,7 @@ struct AspirationTests {
         let decayed = try AspirationSystem.decay(state, ratePerSecond: 1, overSeconds: 10)
 
         #expect(update.state.aspiration == 50)
-        #expect(update.state.rewardPoints == 1500)
+        #expect(update.state.rewardPoints == 20)
         #expect(decayed.aspiration == 50)
     }
 
@@ -599,7 +780,7 @@ struct AspirationTests {
         let promised = try AspirationSystem.report(event("promoted"), to: state, catalog: catalog, motives: motives())
 
         #expect(promised.events == [
-            .wantFulfilled(simID: try simID(), wantFearID: try id("promoted"), aspirationChange: 0, rewardPointChange: 1500),
+            .wantFulfilled(simID: try simID(), wantFearID: try id("promoted"), aspirationChange: 0, rewardPointChange: 20),
         ])
         #expect(promised.state.aspiration == 50)
     }
@@ -755,26 +936,23 @@ struct AspirationTests {
             want(
                 "sleep",
                 trigger: .interactionCompleted(itemDefinitionID: ItemDefinitionID("bed"), interactionDefinitionID: nil),
-                aspirationPoints: 5,
-                rewardPoints: 100
+                rewardPoints: 5
             ),
-            want("promoted", trigger: .gameEvent(event("promoted")), aspirationPoints: 20, rewardPoints: 1500),
+            want("promoted", trigger: .gameEvent(event("promoted")), rewardPoints: 20),
             want("chat", trigger: .gameEvent(event("chatted"))),
             WantFearDefinition(
                 id: id("starve"),
                 kind: .fear,
                 name: "Go hungry",
                 trigger: .motiveBelow(.hunger, level: 10),
-                aspirationPoints: 10,
-                rewardPoints: 50
+                rewardPoints: 10
             ),
             WantFearDefinition(
                 id: id("starve-twice"),
                 kind: .fear,
                 name: "Go hungry again",
                 trigger: .motiveBelow(.hunger, level: 1),
-                aspirationPoints: 10,
-                rewardPoints: 50
+                rewardPoints: 10
             ),
         ])
     }
@@ -786,7 +964,6 @@ struct AspirationTests {
         baseWeight: Double = 1,
         tagWeights: [SWAFTag: Double] = [:],
         motiveWeights: [MotiveType: Double] = [:],
-        aspirationPoints: Double = 1,
         rewardPoints: Int = 1
     ) throws -> WantFearDefinition {
         try WantFearDefinition(
@@ -798,7 +975,6 @@ struct AspirationTests {
             baseWeight: baseWeight,
             tagWeights: tagWeights,
             motiveWeights: motiveWeights,
-            aspirationPoints: aspirationPoints,
             rewardPoints: rewardPoints
         )
     }

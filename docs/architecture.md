@@ -385,7 +385,7 @@ actions, or free will.
 - **Content.** A `WantFearCatalog` holds `WantFearDefinition` values, parsed
   from XML matching `schema/swaf.xsd`, along with lifetime-want definitions.
   Each short-term entry has a stable ID, a want or fear kind, a player-facing
-  name, a trigger, roll weights, aspiration points, and reward points.
+  name, a trigger, roll weights, and one reward-point value.
 - **Tags.** Aspirations, life stages, traits, hobbies, seasons, and recent
   events are game-defined `SWAFTag` values on the Sim's
   `AspirationProfile`. Entries can require tags and add weight for others;
@@ -410,11 +410,13 @@ actions, or free will.
   instance ID; motive thresholds cannot be targeted. Untargeted entries remain
   wildcards. The game explicitly cancels or retargets an entry if its target
   leaves the world.
-- **Scores.** A fulfilled want raises the 0–100 aspiration bar and earns
-  reward points; a realized fear lowers both, without reward points going
-  below zero. `decay` lowers the bar over time. A profile can stop tracking
-  the bar, as for townies, while reward points still change. What happens at
-  a low bar, and what reward points buy, is game policy.
+- **Scores.** Each entry has one nonnegative reward-point value. A fulfilled
+  want adds it to the 0–100 aspiration bar and reward balance; a realized fear
+  subtracts it from both. The bar remains clamped and `decay` lowers it over
+  time. A profile can let fear losses take the reward balance below zero, or
+  stop tracking the bar while reward points still change. A want related to
+  the selected lifetime goal's event and target earns 50% extra reward points;
+  fears and the aspiration bar do not receive this bonus.
 
 - **Wish mode.** Profile options support promised wishes: no fear slots,
   no aspiration tracking, `requiresPromise` so only locked (promised)

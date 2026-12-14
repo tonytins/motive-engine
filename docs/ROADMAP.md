@@ -1,6 +1,6 @@
 # Motive Engine roadmap
 
-> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (targeted SWAF and memory-backed lifetime wants implemented; related-wish bonus deferred; remaining Nishi-Kyushu work re-estimated) · **Stage:** pre-alpha
+> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (targeted SWAF, memory-backed lifetime wants, and related-wish scoring implemented; Nishi-Kyushu content-pack integration remains) · **Stage:** pre-alpha
 
 Forward-looking: where the engine stands, what blocks the next stage, and
 what comes next. Measured numbers and verified checklists are in the
@@ -54,8 +54,7 @@ In order:
    script runs, then generate and check the scorecard in CI.
 
 Deferred by the owner: the packed pack format, which is decided in Yamagata
-Phase 4, and related-wish bonus scoring until its qualifying relationship and
-scoring rule are specified.
+Phase 4.
 
 ## Milestones
 
@@ -71,13 +70,13 @@ scoring rule are specified.
 | Joetsu | Free will | 100% | 0 | Urgency scoring, stable ties, usefulness cutoff |
 | Kyushu | Action execution | 100% | 0 | Start, progress, completion, interruption, failure |
 | Hokkaido | Simulation phases | 100% | 0 | World state, phase order, routing, capacity, session |
-| Nishi-Kyushu | Optional extensions | 83% | 8–16; bonus unestimated | Buffs, scripts, targeted SWAF, and memory-backed lifetime wants. Remaining: related-wish bonus (deferred) and wants/fears in packs |
+| Nishi-Kyushu | Optional extensions | 92% | 8–16 | Buffs, scripts, targeted SWAF, memory-backed lifetime wants, and related-wish scoring. Remaining: wants and fears in packs |
 | Akita | Measure before optimizing | 33% | 10–20 | Four benchmarks. Missing: session benchmarks, scorecard in CI; storage changes only if measured |
 | Yamagata | Content packs, safely | 60% | 14–32 | Packs and script health done. Missing: packed format, script line numbers |
 | Yamanote | Sims together | 0% | 35–70 | Sim-to-Sim interactions and relationships |
 | Sobu | Save and change the world | 0% | 20–40 | `Codable` state, restorable actions, editing a running world |
 | Joban | Daily life | 0% | 20–40 | Day clock, sleep, posture changes |
-| | **Total** | | **≈ 119–242 plus unestimated deferred work** | |
+| | **Total** | | **≈ 119–242** | |
 
 ## Upcoming work, ranked
 
@@ -91,9 +90,6 @@ scoring rule are specified.
 | 6 | Day clock, sleep, and posture | Joban | 20–40 |
 | 7 | Wants and fears loaded from content packs | Nishi-Kyushu | 8–16 |
 | 8 | Contextual offers and broader eligibility | Tohoku, Hokuriku | 12–24 |
-
-Related-wish bonus scoring is deferred and unestimated until its relationship
-to lifetime wants and its scoring rule are decided.
 
 Beta needs ranks 1–6 in substance, about 100–200 hours.
 
@@ -173,8 +169,7 @@ Beta needs ranks 1–6 in substance, about 100–200 hours.
 - [x] Wants and fears that target a specific Sim or item.
 - [x] Memory-backed lifetime wants with tag-based recommendations and explicit
   game-controlled replacement.
-- [ ] Bonus points for related wishes (deferred until the qualifying
-  relationship and scoring rule are specified).
+- [x] Bonus points for wants related to the selected lifetime want.
 - [ ] Wants and fears loaded from content packs, namespaced like items.
 
 ### Akita: Measure before optimizing
@@ -244,6 +239,7 @@ measurements. The long poles are Yamanote and Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-14 | minor | SWAF entries now use one reward-point value for the aspiration meter and reward balance. Related wants tied to the selected lifetime want earn a 50% reward-point bonus; profiles may allow fear losses below zero. Nishi-Kyushu is 92% complete with 8–16 hours estimated for content-pack integration. |
 | 2026-12-14 | minor | Targeted SWAF entries and memory-backed lifetime wants are implemented. Nishi-Kyushu is 83% complete with 8–16 hours estimated for content-pack integration; related-wish bonus scoring remains owner-deferred and unestimated. |
 | 2026-12-14 | minor | Added DocC landing pages and tutorial collections for both library products, with compiled snippets and one dedicated credits section. Public comments use project terminology rather than repeated era and work-style comparisons. |
 | 2026-12-14 | minor | Mod-facing pack, item, lot, and SWAF content now use XML. Added a workflow to build both DocC references; GitHub Pages deployment awaits enabling Pages for the repository. Estimates unchanged. |

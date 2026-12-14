@@ -256,15 +256,15 @@ motive below a level. The catalog can also contain lifetime wants.
 ```xml
 <swaf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/swaf.xsd">
-  <entry id="get-promoted" kind="want" name="Get promoted" aspiration="20" reward-points="1500">
+  <entry id="get-promoted" kind="want" name="Get promoted" reward-points="1500">
     <required-tags><tag value="stage:adult"/></required-tags>
     <trigger><event id="promoted"/></trigger>
   </entry>
-  <entry id="sleep-in-bed" kind="want" name="Sleep in a bed" aspiration="5" reward-points="100">
+  <entry id="sleep-in-bed" kind="want" name="Sleep in a bed" reward-points="100">
     <motive-weights><motive name="energy" weight="4"/></motive-weights>
     <trigger><interaction-completed item-definition="bed"/></trigger>
   </entry>
-  <entry id="go-hungry" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
+  <entry id="go-hungry" kind="fear" name="Go hungry" reward-points="50">
     <trigger><motive-below name="hunger" level="10"/></trigger>
   </entry>
   <lifetime-wants>
@@ -281,6 +281,14 @@ trigger needs at least one of `item-definition` or `interaction`. Games pass
 the XML data to `WantFearCatalog(xmlData:)`. The full schema is
 [`schema/swaf.xsd`](../schema/swaf.xsd), and the complete example is
 [`schema/examples/swaf.xml`](../schema/examples/swaf.xml).
+
+Each want or fear has one nonnegative `reward-points` value. Fulfilling a want
+adds it to the tracked aspiration meter and reward balance; realizing a fear
+subtracts it. The meter remains between 0 and 100. A profile may allow fear
+losses to take the reward balance below zero. A want related to the selected
+lifetime goal's event and target earns 50% extra reward points; fears and the
+aspiration meter do not receive this bonus. The current version-1 SWAF format
+does not accept the removed `aspiration` attribute.
 
 Each lifetime want counts a required number of memories with one game-defined
 event ID. The game selects the active definition and can optionally target a

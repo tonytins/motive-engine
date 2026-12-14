@@ -21,12 +21,6 @@
       <xs:enumeration value="fear"/>
     </xs:restriction>
   </xs:simpleType>
-  <xs:simpleType name="aspirationPoints">
-    <xs:restriction base="xs:double">
-      <xs:minInclusive value="0"/>
-      <xs:maxInclusive value="100"/>
-    </xs:restriction>
-  </xs:simpleType>
   <xs:simpleType name="motiveLevel">
     <xs:restriction base="xs:double">
       <xs:minInclusive value="0"/>
@@ -99,7 +93,6 @@
     <xs:attribute name="kind" type="wantFearKind" use="required"/>
     <xs:attribute name="name" type="xs:string" use="required"/>
     <xs:attribute name="weight" type="baseWeight"/>
-    <xs:attribute name="aspiration" type="aspirationPoints" use="required"/>
     <xs:attribute name="reward-points" type="xs:nonNegativeInteger" use="required"/>
   </xs:complexType>
   <xs:complexType name="lifetimeWant">

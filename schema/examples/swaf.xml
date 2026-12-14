@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <swaf xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/tonytins/motive-engine/main/schema/swaf.xsd">
-  <entry id="get-promoted" kind="want" name="Get promoted" aspiration="20" reward-points="1500" weight="2">
+  <entry id="get-promoted" kind="want" name="Get promoted" reward-points="1500" weight="2">
     <required-tags>
       <tag value="stage:adult"/>
     </required-tags>
@@ -12,7 +12,7 @@
       <event id="promoted"/>
     </trigger>
   </entry>
-  <entry id="sleep-in-bed" kind="want" name="Sleep in a bed" aspiration="5" reward-points="100" weight="0.5">
+  <entry id="sleep-in-bed" kind="want" name="Sleep in a bed" reward-points="100" weight="0.5">
     <motive-weights>
       <motive name="energy" weight="4"/>
     </motive-weights>
@@ -20,7 +20,7 @@
       <interaction-completed item-definition="bed"/>
     </trigger>
   </entry>
-  <entry id="go-hungry" kind="fear" name="Go hungry" aspiration="10" reward-points="50">
+  <entry id="go-hungry" kind="fear" name="Go hungry" reward-points="50">
     <trigger>
       <motive-below name="hunger" level="10"/>
     </trigger>

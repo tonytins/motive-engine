@@ -350,7 +350,7 @@ public enum AspirationSystem {
                     continue
                 }
                 fulfilledIndices.append(index)
-                events.append(apply(definition, to: &next))
+                events.append(try apply(definition, from: slot, to: &next, catalog: catalog))
             }
 
             // Reroll only the fulfilled slots. Entries rolled here are not
@@ -385,17 +385,34 @@ public enum AspirationSystem {
 
     private static func apply(
         _ definition: WantFearDefinition,
-        to state: inout AspirationState
-    ) -> AspirationEvent {
+        from slot: WantFearSlot,
+        to state: inout AspirationState,
+        catalog: WantFearCatalog
+    ) throws -> AspirationEvent {
+        guard state.profile.allowsNegativeRewardPoints || state.rewardPoints >= 0 else {
+            throw AspirationError.invalidRewardPoints
+        }
         let previousAspiration = state.aspiration
         let previousRewardPoints = state.rewardPoints
+        let points = definition.rewardPoints
+        let aspirationDelta = Double(points)
+
         switch definition.kind {
         case .want:
-            if state.profile.tracksAspiration {
-                state.aspiration = clampedAspiration(state.aspiration + definition.aspirationPoints)
+            let bonus = try relatedWantBonus(for: definition, slot: slot, in: state, catalog: catalog)
+            let (awardedPoints, bonusOverflow) = points.addingReportingOverflow(bonus)
+            guard !bonusOverflow else {
+                throw AspirationError.rewardPointsOverflow
             }
-            let (sum, overflow) = state.rewardPoints.addingReportingOverflow(definition.rewardPoints)
-            state.rewardPoints = overflow ? Int.max : sum
+            let (nextRewardPoints, balanceOverflow) = state.rewardPoints.addingReportingOverflow(awardedPoints)
+            guard !balanceOverflow else {
+                throw AspirationError.rewardPointsOverflow
+            }
+            let nextAspiration = state.profile.tracksAspiration
+                ? clampedAspiration(state.aspiration + aspirationDelta)
+                : state.aspiration
+            state.aspiration = nextAspiration
+            state.rewardPoints = nextRewardPoints
             return .wantFulfilled(
                 simID: state.simID,
                 wantFearID: definition.id,
@@ -403,10 +420,21 @@ public enum AspirationSystem {
                 rewardPointChange: state.rewardPoints - previousRewardPoints
             )
         case .fear:
-            if state.profile.tracksAspiration {
-                state.aspiration = clampedAspiration(state.aspiration - definition.aspirationPoints)
+            let nextRewardPoints: Int
+            if state.profile.allowsNegativeRewardPoints {
+                let (balance, overflow) = state.rewardPoints.subtractingReportingOverflow(points)
+                guard !overflow else {
+                    throw AspirationError.rewardPointsOverflow
+                }
+                nextRewardPoints = balance
+            } else {
+                nextRewardPoints = max(0, state.rewardPoints - points)
             }
-            state.rewardPoints = max(0, state.rewardPoints - definition.rewardPoints)
+            let nextAspiration = state.profile.tracksAspiration
+                ? clampedAspiration(state.aspiration - aspirationDelta)
+                : state.aspiration
+            state.aspiration = nextAspiration
+            state.rewardPoints = nextRewardPoints
             return .fearRealized(
                 simID: state.simID,
                 wantFearID: definition.id,
@@ -414,6 +442,28 @@ public enum AspirationSystem {
                 rewardPointChange: state.rewardPoints - previousRewardPoints
             )
         }
+    }
+
+    private static func relatedWantBonus(
+        for definition: WantFearDefinition,
+        slot: WantFearSlot,
+        in state: AspirationState,
+        catalog: WantFearCatalog
+    ) throws -> Int {
+        guard case let .gameEvent(wantEventID) = definition.trigger,
+              let selection = state.lifetimeWant
+        else {
+            return 0
+        }
+        guard let lifetimeWant = catalog.lifetimeWantDefinition(for: selection.definitionID) else {
+            throw LifetimeWantError.missingDefinition(selection.definitionID)
+        }
+        guard lifetimeWant.eventID == wantEventID,
+              selection.target == nil || selection.target == slot.target
+        else {
+            return 0
+        }
+        return definition.rewardPoints / 2
     }
 
     // MARK: - Rolling

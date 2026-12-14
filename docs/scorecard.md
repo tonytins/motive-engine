@@ -17,13 +17,13 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Buffs](#buffs) | 5 | 0 | 0 | |
 | [Scripting](#scripting) | 7 | 0 | 1 | 100,000-instruction and 256-call limits |
 | [Content packs](#content-packs) | 9 | 0 | 2 | pack format version 1 |
-| [Wants and fears](#wants-and-fears) | 8 | 1 | 0 | |
+| [Wants and fears](#wants-and-fears) | 9 | 0 | 0 | |
 | [Reliability](#reliability) | 4 | 1 | 1 | 0 force unwraps, `try!`, `fatalError`, or `precondition` in `Sources/` |
 | [Documentation and schemas](#documentation-and-schemas) | 4 | 0 | 1 | 5 schemas, all with decoded examples |
 | [Distribution](#distribution) | 3 | 1 | 2 | tests on macOS; DocC on pull requests; Pages awaits repository setup |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 201 tests across both libraries on 2026-12-14.
+`swift test` passed all 203 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -124,11 +124,11 @@ number is recorded. Budgets are proposals until a first measurement.
 | SWAF-1 | Catalogs decode every trigger form and reject invalid content | done | `catalogDecodesEveryTriggerAndWeight`, `catalogRejectsInvalidContent`, `schemaExampleDecodes` |
 | SWAF-2 | Rolls are seeded and weighted by tags and motive urgency | done | `rerollIsRepeatableForASeedAndFillsEachSlotOnce`, `rollWeightCombinesTagsAndMotiveUrgency`, `tiredSimsRollTheSleepWant` |
 | SWAF-3 | Entries are fulfilled by interactions, low motives, game events, or directly | done | `completedInteractionsFulfillWantsAndRerollThatSlot`, `realizedFearsLowerAspirationAndRewardPointsWithoutGoingNegative`, `gameEventsAndDirectFulfillmentUseTheSameRules` |
-| SWAF-4 | Aspiration and reward points stay in range; untracked Sims still earn points | done | `untrackedSimsEarnPointsWithoutMovingTheBar`, `aspirationDecaysAndRejectsInvalidInput` |
+| SWAF-4 | The aspiration meter clamps; reward balance follows the profile's negative-loss setting; untracked Sims still earn points | done | `untrackedSimsEarnPointsWithoutMovingTheBar`, `aspirationDecaysAndRejectsInvalidInput`, `fearCanMakeRewardBalanceNegativeWhenProfileAllowsAndOverflowIsReported` |
 | SWAF-5 | Locked entries survive rerolls, including when slots shrink | done | `lockedEntriesSurviveRerollsUntilFulfilled`, `lockedEntriesAreKeptWhenSlotsShrink` |
 | SWAF-6 | Wish mode: promises, expiring offers, cancellation | done | `wishModeFulfillsOnlyPromisedEntries`, `unpromisedOffersExpireAndLeaveTheirSlotEmpty`, `cancelRemovesPromisedAndOfferedEntries` |
 | SWAF-7 | Fulfilled wishes grant a timed buff through session commands | done | `fulfilledWishesGrantTheFulfillmentBuff`, `fulfillmentBuffCommandsDriveTheSession` |
-| SWAF-8 | Targeted wants/fears and memory-backed lifetime wants; related-wish bonus rule | partial | `AspirationTests.swift`: `itemTargetsMatchOnlyTheSamePlacedItem`, `gameEventTargetsMatchExactlyAndUntargetedEntriesRemainWildcards`, `targetsSurviveLockingRerollAndAgingAndCanBeCleared`; `LifetimeWantTests.swift`: `derivesProgressFromMatchingSimMemoriesAndReportsCompletionOnce`, `itemTargetsMatchOnlyMemoriesThatReferToThatItem`, `recommendationsDoNotRestrictSelectionAndTheGameControlsReplacement`, `restoredSelectionDerivesCompletedProgressFromRestoredMemories`. Related-wish bonus scoring is deferred by the owner until its qualifying relationship and scoring rule are specified |
+| SWAF-8 | Targeted wants/fears, memory-backed lifetime wants, unified scoring, and related-want bonus | done | `AspirationTests.swift`: `itemTargetsMatchOnlyTheSamePlacedItem`, `gameEventTargetsMatchExactlyAndUntargetedEntriesRemainWildcards`, `targetsSurviveLockingRerollAndAgingAndCanBeCleared`, `relatedLifetimeWantAddsHalfRewardPointsForMatchingEventAndTarget`, `fearCanMakeRewardBalanceNegativeWhenProfileAllowsAndOverflowIsReported`; `LifetimeWantTests.swift`: `derivesProgressFromMatchingSimMemoriesAndReportsCompletionOnce`, `itemTargetsMatchOnlyMemoriesThatReferToThatItem`, `recommendationsDoNotRestrictSelectionAndTheGameControlsReplacement`, `restoredSelectionDerivesCompletedProgressFromRestoredMemories` |
 | SWAF-9 | SWAF ships separately and uses only the core's public API | done | `Package.swift`: the `MotiveEngineSWAF` target depends only on `MotiveEngine`, so the compiler enforces the boundary |
 
 ## Reliability
