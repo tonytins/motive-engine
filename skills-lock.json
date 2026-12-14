@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "swift-guidelines": {
+      "commit": "0022ef6d07caa0e186da815de88dc3997b01c5c5",
+      "computedHash": "50c5aaf28c428e58ce33ede8396d9d2cb1f2804619359498dbd14a025cca41c0",
+      "skillPath": "skills/swift-guidelines/SKILL.md",
+      "source": "tonytins/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

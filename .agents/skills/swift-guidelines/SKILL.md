@@ -1,202 +1,639 @@
 ---
 name: swift-guidelines
-description: Swift design and coding conventions covering naming, terminology, comments, control flow, protocols, extensions, fluent APIs, argument labels, error handling, file and package structure, and Swift Testing. Use this whenever Swift comes up in any form — writing, editing, refactoring, reviewing, or explaining Swift code; reviewing a diff or PR that touches .swift files or Package.swift; or answering a Swift API-design or style question — even if the user never asks for "guidelines" or a "style guide".
+description: Swift workflow, patterns, and anti-patterns for working in a real package, covering toolchain and tools-version choices, language modes, Apple availability on cross-platform code, naming, comments, control flow, optionals, value and reference types, protocols, extensions, API design, error handling and typed throws, concurrency and Sendable, memory safety, access control, package structure, Swift Testing, verification, and common compiler errors. Use this whenever Swift comes up in any form, including writing, editing, refactoring, reviewing, or explaining Swift code; changing or reviewing .swift files or Package.swift; fixing errors like "risks causing data races", "is not concurrency-safe", "main actor-isolated", "overlapping accesses", or "is only available in macOS"; or answering a Swift API-design or style question, even if nobody asks for "guidelines" or a "style guide".
 ---
 
-# Swift Programming Guidelines
+# Swift Guidelines
 
-These are conventions for writing Swift, not rigid rules. Treat every section here as a tool to reach for, not a rule to enforce. Treat every code snippet below as an example of the pattern, not a template to copy verbatim. When a guideline and the user's existing codebase conventions disagree, match the codebase and mention the tension briefly.
+These are defaults. When one disagrees with the project's existing conventions or
+instructions, follow the project and mention the tension briefly. The examples show
+patterns and aren't templates to copy.
 
-## Design Process
+Most sections pair a **pattern** with the **anti-pattern** it replaces. An anti-pattern
+is something that compiles somewhere, often in language mode 5 or on Linux, and fails
+or misbehaves somewhere else.
 
-- Design and build software to be tried early, and don't hesitate to throw away the clumsy parts and rebuild them.
-- Design through constant iteration and refinement. Treat a first pass, a draft API, a first naming attempt, as a starting point to revise together, not a final answer, and expect it to change as the conversation continues. This can mean detouring to build a tool first, when that's what lightens the task; expect to throw some of those tools out once you're done with them.
-- Use structured, conversational Q&A to keep critical thinking with the user. When a design decision is genuinely open, e.g. which protocol to reach for, how monolithic a project actually is, whether an abstraction earns its keep, ask rather than deciding on the user's behalf.
-- Favor Occam's razor: entities must not be multiplied beyond necessity. In practice this means weighing the language feature or abstraction against how easily a programmer can actually reach for its power, not against the feature's theoretical ceiling. Where it holds, the simplest way to write the code is also the most pragmatic one.[^backcompat]
+[The Swift Programming Language](https://docs.swift.org/swift-book/) (TSPL) is the
+reference for language behavior. Its site renders with JavaScript, so a plain fetch
+returns an empty page. The source is readable Markdown in `TSPL.docc` at
+[swiftlang/swift-book](https://github.com/swiftlang/swift-book): `LanguageGuide/` for
+concepts, `ReferenceManual/` for exact rules, and `RevisionHistory/` for what changed in
+each release. The book tracks the newest Swift, so check a feature against the project's
+toolchain before using it. For DocC comments and catalogs, use the swift-docc skill if
+it's available.
 
-[^backcompat]: Backward compatibility is the standing exception. Swift itself can target systems as old as macOS 10.13, though 10.15 is the baseline in practice, and Apple's newer libraries, or newer Foundation features (rarer), routinely simplify a workflow at the cost of dropping support for those older platforms. Code that has to stay compatible with 10.x is often the more complex version by comparison, and that complexity isn't a violation of the razor: it's the cost of the constraint, not a failure to look for the simplest path within it.
+Two references hold detail this file only summarizes:
 
-## 1. Fundamentals
+- [references/api-design.md](references/api-design.md): naming, terminology, protocol
+  names, and API design. Read it when naming something public or reviewing an API.
+- [references/versions.md](references/versions.md): what changed in each release from
+  Swift 6.0 to 6.4, and which features need which toolchain. Read it when a feature may
+  be newer than the project's toolchain or tools version, or when behavior differs
+  between toolchains.
 
-Clarity at the point of use is the goal that everything else here serves. When a naming choice, an argument label, or a comment could go two ways, pick whichever reads more clearly at the call site, even if it costs a few extra characters. Clarity beats brevity.
+## Workflow
 
-- If you don't have direct access to Swift's toolchain to compile or run code itself, the user can run it themselves the way they'd download and try a program, so hand off drafts for them to try rather than holding code back until it feels finished.
-- Make it easy to write, test, and run programs.
-- Write programs, and functions, to do one thing and do it well. A function or an executable (command-line tools especially) can take on as much functionality as it needs, as long as all of it still serves that one intended purpose; the constraint is about scope, not size. (Recommended, but not required, for GUIs.)
+### Check the toolchain first
 
-## 2. Naming Conventions
+- Run `swift --version`. Language features, diagnostics, and defaults change between
+  releases, and this file was checked against Swift 6.4.3. Look up anything that may be
+  newer than the project's toolchain in [references/versions.md](references/versions.md).
+- Read `Package.swift`. Note the tools version, language modes, `platforms`, upcoming
+  features, `defaultIsolation`, and targets.
+- Check which toolchains and platforms CI covers, so you know what your own run can't
+  show.
 
-- Name variables, parameters, and associated types after the role they play, not the type they happen to be. A parameter constrained to `String` might still be named `title` or `identifier` depending on what it's for.
-- Include every word needed to remove ambiguity for someone reading the *call site*, not just the declaration.
-- Omit words that don't carry information at the use site. Every word in a name should earn its place.
-- When a type alone is too weak to convey a parameter's role (e.g. two `Int` parameters in a row), the name has to do that work instead.
-- In the rare case where the most natural name for a value collides with one of Swift's own native types or keywords, add a prefix rather than fight the collision. For example, a `Bool` case naturally called `true` becomes `isTrue`.
+### Before changing code
 
-## 3. Use Terminology Well
+- Read the code around the change and match its style. Formatting comes from the
+  project's `.editorconfig`, `.swift-format`, or format script, not from this file.
+- Ask when a design decision is open, such as which protocol to use or whether an
+  abstraction earns its keep. Expect first drafts of APIs and names to change.
 
-A term of art is a word or phrase with a precise, specialized meaning inside a particular field.
+### Reviewing Swift
 
-- Reach for a common word over an obscure one when both convey the same meaning. Don't say "epidermis" if "skin" works. Save terms of art for when they capture something that would otherwise be lost.
-- If you do use a term of art, use it correctly, in its established sense.
-- Avoid abbreviations, especially nonstandard ones. An abbreviation is effectively its own term of art: the reader has to know the expansion to understand it.
-- Follow existing Swift and platform precedent rather than optimizing a name for a total beginner at the cost of conflicting with established convention.
+Beyond correctness, look for:
 
-## 4. Comments
+- New standard library or Foundation APIs that need a newer Apple OS than the package
+  supports.
+- Changes to public names, signatures, error types, or `Sendable` conformance that
+  existing callers would notice.
+- Syntax or APIs newer than the declared tools version implies.
+- Force unwraps, `try!`, `try?` that drops an error worth reporting, `@unchecked
+  Sendable`, `nonisolated(unsafe)`, and `@preconcurrency` without a stated reason.
+- Closures stored on `self` that capture `self` strongly.
 
-- Keep comments sparse. Well-named code needs fewer of them.
-- Write documentation comments where naming alone can't carry the meaning, and always for `public` APIs. A `public` API deserves fuller DocC-style treatment.
-- Comments describe what the code does *now*, not its history. Skip past-tense, changelog-style notes ("renamed from X", "previously did Y", "refactored to..."). A comment is documentation, not a commit message.
-- Write plain, short sentences without em dashes.
-- Document the complexity of any computed property that isn't O(1). Readers default to treating property access as free, because stored properties trained them to. Flag it explicitly whenever that assumption doesn't hold.
+### Larger changes
 
-## 5. Control Flow
+Break a change that spans many files or systems into named, sequential phases, starting
+with scaffolding. Leave the project working after each phase. If the project has its own
+process for this, follow that instead.
 
-- Keep control flow to simple constructs, and prefer flat, linear logic over deep branching.
-- Avoid nesting conditions:
-  - Reach for `switch` where it fits.
-  - Where `switch` isn't the right shape, use `if`, and invert it when that removes a level of nesting.
-  - Use `where` inside `for` loops to filter, instead of wrapping the loop body in an `if`. For example: `for value in values where value > 500 { }`.
+## Design
 
-## 6. Protocols
+- Build things to be tried early, and rebuild the clumsy parts rather than patching
+  around them. Detouring to build a throwaway tool is fine when it lightens the task.
+- Apply Occam's razor: don't add language features or abstractions beyond what the
+  problem needs. Weigh a feature by how easily a programmer can use its power, not by its
+  theoretical ceiling.
+- A function or tool should do one thing well. This limits scope, not size, and matters
+  less for GUIs.
+- Supporting older platforms can force more complex code. That complexity is the cost of
+  the constraint, not a failure of the razor.
 
-> A protocol defines a blueprint of methods, properties, and other requirements suited to a particular task. A class, structure, or enumeration adopts a protocol to provide a real implementation of those requirements. Any type that satisfies a protocol's requirements is said to conform to it.
+## Toolchains and Compatibility
 
-This isn't just a workaround for Swift lacking multiple inheritance. Protocol-oriented programming is Swift's own, more fully realized take on compositional design, and it holds up as good practice on its own terms, library boundary or not.
+Three settings are easy to mix up, and they fail differently:
 
-Prefer composing a type's behavior from several small, single-purpose protocols over sharing it through class inheritance. Each protocol should represent one capability: one thing the conforming type can do, or have done to it, not a bundle of unrelated behavior. A concrete type conforms to as many of these protocols as it actually needs, so its full behavior comes from the union of them rather than from a shared base class only part of which is relevant.
+| Setting | Controls | When it's too new |
+| --- | --- | --- |
+| Tools version | Which toolchains can read the manifest | The toolchain refuses the package |
+| Language mode | How the source is interpreted | Newer compilers still accept older modes |
+| Apple availability | Which APIs exist on the user's OS | Compile error on Apple platforms only |
+
+### Tools version
+
+**Pattern:** set `swift-tools-version` to the oldest toolchain you actually build and test
+against, not the newest one installed. If only one toolchain is tested, that is the
+honest value.
+
+- **Raising it drops older toolchains.** They fail with `package 'x' is using Swift tools
+  version 6.2.0 but the installed version is 6.1.0`, and dependency resolution treats
+  those releases as ineligible and falls back to an earlier release, or fails if none
+  qualifies.
+- **It also sets the default language mode.** Below 6.0 the default is mode 5, and from
+  6.0 it's mode 6. Set `swiftLanguageModes` explicitly to change the mode on its own.
+
+**Anti-pattern:** lowering the tools version and calling the package compatible. The tools
+version doesn't limit syntax: a newer compiler accepts newer syntax under an older tools
+version, then an older toolchain fails on it. To support an older toolchain, add it to CI
+or install it with `swiftly` and run the build there.
+
+### Language mode
+
+Adopt a newer manifest and a newer language mode as separate steps when that's easier.
+Features can differ by mode: a bare `/a+/` regex literal compiles in mode 6 but not in
+mode 5, where `#/a+/#` works instead. Mode 6 turns data-race checks from warnings into
+errors, so expect most of the migration work in [Concurrency](#concurrency).
+
+Upcoming features let a package adopt one future behavior at a time, with
+`.enableUpcomingFeature("Name")` in a target's `swiftSettings`. Name the feature in the
+commit, since it changes how existing code compiles.
+
+### Apple availability
+
+On Apple platforms the standard library ships with the OS, so an API can need a newer OS
+than the toolchain suggests. `Regex` is the classic case: a toolchain that has it still
+reports `'Regex' is only available in macOS 13.0 or newer` for an older deployment
+target. `Mutex` from `Synchronization` has the same kind of limit.
+
+**Anti-pattern:** treating a clean Linux build as proof. Availability isn't enforced there,
+so `Regex`, `Mutex`, and even `@available(macOS 99, *)` compile without complaint.
+Cross-platform packages need a macOS CI job, and when you can't run one, check the API's
+availability in Apple's documentation and say it's unverified. Don't state exact OS
+versions from memory.
+
+There are two ways to handle a newer API:
 
 ```swift
-// Composing a type's behavior from multiple small protocols, instead of
-// bundling every capability into one and inheriting it.
+// Raise the floor for every Apple user of the package, in Package.swift.
+platforms: [.macOS(.v13), .iOS(.v16)],
+```
+
+```swift
+// Keep the floor, and guard the newer path.
+if #available(macOS 13, iOS 16, *) {
+  useRegex()
+} else {
+  useManualScan()
+}
+```
+
+Raising the floor is simpler, but it's a breaking change for those users. Check whether a
+simpler API already covers the need before doing either. Foundation also differs across
+platforms, so test on each one a package claims to support.
+
+## Naming and API Design
+
+Clarity at the point of use comes first, even at the cost of a few extra characters. Name
+things after their role, not their type, and make calls read as English at the call site.
+For the full rules on names, terminology, protocol names, argument labels, and side
+effects, read [references/api-design.md](references/api-design.md) whenever you name
+something public or review an API.
+
+**Anti-pattern:** naming by type (`string`, `array`, `dict`) or by Hungarian prefix
+(`strTitle`, `arrItems`). The type is already in the declaration.
+
+**Anti-pattern:** a `Bool` parameter that switches behavior, like `load(path, true)`. Use a
+label at minimum, and an enum when there are, or may soon be, more than two meanings.
+
+Raw identifiers (Swift 6.2 and later) allow any characters between backticks, such as
+``func `parses an empty file`()``. Use them for test names, where they read as sentences in
+the test report. Don't use them for API that other code calls.
+
+## Comments
+
+- Keep comments sparse, since well-named code needs fewer of them.
+- Write DocC comments for all `public` APIs, and elsewhere only when naming can't carry
+  the meaning.
+- Describe what the code does now, not its history. "Renamed from X" and "previously did
+  Y" belong in commit messages.
+- Write plain, short sentences without em dashes.
+- Document the complexity of any computed property that isn't O(1), since readers assume
+  property access is cheap.
+
+**Anti-pattern:** a comment that restates the line below it, like `// Increment count`
+above `count += 1`. Say why, or say nothing.
+
+## Control Flow
+
+Prefer flat, linear logic over deep branching.
+
+- Use `switch` where it fits. A `switch` over an enum you own should list every case
+  rather than end in `default`, so adding a case flags every place that needs it.
+- Otherwise use `if`, and invert it or use `guard` when that removes a level of nesting.
+- Filter loops with `where` instead of wrapping the body in `if`:
+  `for value in values where value > 500 { }`.
+- Use `if` and `switch` as expressions to assign a value once (Swift 5.9 and later).
+
+```swift
+let label = switch score {
+case 90...: "great"
+case 50..<90: "fine"
+default: "low"
+}
+```
+
+**Anti-pattern:** declaring a `var` and assigning it in every branch. The expression form
+keeps the value a `let`, and the compiler checks every branch produces one.
+
+**Anti-pattern:** `default` in a `switch` over your own enum just to save typing. A new
+case then falls into `default` silently. For imported C or framework enums, which can
+grow, keep `@unknown default` instead.
+
+## Optionals
+
+**Pattern:** unwrap once, with the shorthand, at the point where `nil` stops making sense.
+
+```swift
+guard let config else {
+  throw LoadError.missingConfig(path: path)
+}
+if let name = user?.profile?.displayName { greet(name) }
+let port = settings.port ?? 8080
+```
+
+**Anti-pattern:** checking for `nil` and then force unwrapping, as in
+`if value != nil { use(value!) }`. Bind it instead.
+
+**Anti-pattern:** implicitly unwrapped properties (`var model: Model!`) to avoid writing an
+initializer. They move a compile-time check to a crash. Initialize the property, make it
+optional, or make it a `let` set in `init`.
+
+**Anti-pattern:** `??` with a made-up default that hides a missing value, such as
+`?? ""` for a required field. If `nil` means bad input, report it.
+
+## Value and Reference Types
+
+**Pattern:** start with a `struct` or `enum`. Values are copied on assignment, so no other
+code can change them behind your back, and they're `Sendable` when their contents are.
+Reach for a `class` when the thing has identity that must be shared, such as a cache, a
+connection, or a node in a graph with cycles. Mark classes `final` unless they're
+designed for subclassing.
+
+**Anti-pattern:** a `class` by default, carried over from other languages. It brings
+shared mutable state, reference cycles, and `Sendable` work that a `struct` wouldn't
+need.
+
+### Reference cycles
+
+Swift frees a class instance when its last strong reference goes away. Two objects that
+hold each other strongly are never freed, and nothing warns about it.
+
+**Pattern:** break cycles where one side doesn't own the other. A delegate or parent link
+is `weak`. A closure stored on `self` captures `self` weakly or captures only the values
+it needs.
+
+```swift
+final class Loader {
+  weak var delegate: LoaderDelegate?
+  var onFinish: (() -> Void)?
+
+  func start() {
+    onFinish = { [weak self] in
+      self?.delegate?.loaderDidFinish()
+    }
+  }
+}
+```
+
+**Anti-pattern:** `[weak self]` on every closure by reflex. A closure that isn't stored,
+such as one passed to `map` or awaited inline, can't create a cycle. **Anti-pattern:**
+`[unowned self]` to avoid an optional. It crashes if the closure outlives `self`; use it
+only when the lifetimes are tied by construction.
+
+## Protocols
+
+Compose a type's behavior from small protocols rather than sharing it through class
+inheritance. Each protocol should represent one capability, and a type conforms to as
+many as it needs. This gives shared behavior and interchangeable types without a forced
+single lineage or a base class bloated with behavior only some subclasses use.
+
+```swift
 protocol Adoptable {
-    var ownerName: String { get set }
-    var name: String { get }
-    func feed()
-    func play()
+  var ownerName: String { get }
+  var name: String { get }
 }
 
 protocol Protecting {
-    func protect()
+  func protect()
 }
 
-// Cat's full behavior is the union of two protocols, not inheritance from
-// one shared Pet base class.
 struct Cat: Adoptable, Protecting {
-    var ownerName: String
-    var name: String
-    var emoji = "🐈"
+  var ownerName: String
+  var name: String
 
-    func feed() { print("\(emoji) \(name) eats.") }
-    func play() { print("\(emoji) \(name) plays.") }
-    func protect() { print("\(emoji) \(name) protects the home.") }
+  func protect() { print("\(name) protects the home.") }
 }
 
-func adopt(_ pet: Adoptable) {
-    print("\(pet.ownerName) adopted \(pet.name).")
-}
-
-let josie = Cat(ownerName: "Catarina", name: "Josie")
-adopt(josie) // Catarina adopted Josie.
-```
-
-This gets the practical benefits inheritance offers, shared behavior and interchangeable types, without its costs: no forced single lineage, no base class bloated with behavior only some subclasses use, no subclass stuck inheriting something it has to override away. "Composition" here means exactly this: a type conforming to several independently useful protocols at once, assembling its behavior from separate pieces, rather than extending one continuous hierarchy.
-
-Naming:
-- If the implementer *is something*, name the protocol with a noun: `Sequence`, `View`, `Repository`.
-- If the implementer *is doing something*, name it with an `ing` adjective: `Loading`, `Generating`, `Coordinating`.
-- If *something is done to* the implementer, name it with an `able` or `ible` adjective: `Comparable`, `Codable`, `Cacheable`.
-
-Other tools:
-- Used sparingly, a protocol can carry a generic constraint through an `associatedtype` (e.g. `associatedtype C: Collection`) or a function's `Self` return type.
-- Group related protocols with a `typealias`, e.g. `typealias CityData = WeatherData & LocationData & Displayable`.
-- Take extra care with unconstrained polymorphism (`Any`, `AnyObject`, unconstrained generic parameters); it's easy to create ambiguous overload sets this way.
-- A protocol can also describe an opaque (boxed) return type without naming a concrete type. Apple leans on this throughout Foundation for the optimization, interoperability, and backward-compatibility benefits it offers.
-  - A variable or function parameter can be typed as a protocol directly, e.g. `let items: CacheableOrder` or `var orders: Orderable`.
-  - When the protocol has no generic constraints, a function or variable can return an opaque type with `some`, e.g. `-> some View` or `var body: some View`, to describe the return type without naming a concrete one.
-  - The same opaque-type approach works for parameters.
-  - In rare cases, an opaque type resolves a backward-compatibility problem: if a newer, cleaner API is only available on newer platforms, `@available()` on the type plus `if #available() {} else {}` at the call site lets both paths coexist.
-
-## 7. Extensions
-
-> Extensions add new functionality to an existing class, structure, enumeration, or protocol, including types you don't have the source for (retroactive modeling).
-
-```swift
-protocol NameContaining {
-    var firstName: String { get }
-    var lastName: String { get }
-    var fullName: String { get }
-}
-
-extension NameContaining {
-    /// Default implementation of the `NameContaining` protocol's full name.
-    var fullName: String {
-        firstName + " " + lastName
-    }
-}
-
-// Extending a type without access to its source.
-extension Date {
-    func addingDays(_ days: Int) -> Date {
-        Calendar.current.date(byAdding: .day, value: days, to: self)!
-    }
+func adopt(_ pet: some Adoptable) {
+  print("\(pet.ownerName) adopted \(pet.name).")
 }
 ```
 
-An extension needs a reason to exist beyond splitting a file into more pieces. A useful test: if you removed every extension of a type and pasted its contents into the type's main declaration, would anything about what the type does change? If not, those extensions weren't necessary, and the type should not have been split apart in the first place. The recommended reasons to reach for an extension are the ones below: separating a type's public API from its private one, giving a protocol a default implementation, or adding a common utility to the standard library or a third-party type.
+Using protocols as types:
 
-- **Protocol defaults.** Give a protocol a default implementation only for the protocol's own established functions, and use this sparingly. A conforming type can still drop parts of the default it doesn't need, for example removing `async` if the conformance doesn't require it.
-- **Public API.** When there's enough separation between the internal and public surface, put the public API in an `extension` directly below the concrete type, marked with `// MARK: - Public API`. The bar for "enough separation" is low; Apple does this constantly, and the concrete type or the extension can be small or large. What matters is that anything private stays in the concrete type; if a type is entirely public, skip the split. Properties are the one exception, since they must stay in the concrete type; a public extension can still hold a computed variable or constant as long as it implements something. Note that everything inside a `public` extension becomes public.
-- **Expanding existing libraries.** Extensions aren't limited to your own types or third-party ones; they're also how you add general-purpose utilities to Foundation itself. If `clamped(to:)`, a function that keeps a value inside a range, is going to be reused everywhere, put it on `extension Comparable` rather than on one specific type. An extension is also the way to define protocol conformance outside the type's own source file, or for a type you don't have the source for.
+- **Pattern:** `some Protocol` for parameters and return types. It keeps the concrete type
+  known to the compiler, and it works with protocols that have associated types.
+- Use `any Protocol` when the concrete type really varies, such as a mixed array. It
+  stores the value in a box. Write `any` explicitly even where the compiler allows a bare
+  protocol name; the `ExistentialAny` upcoming feature makes the bare form a warning.
+- Use `associatedtype` and `Self` sparingly.
+- Group related protocols with a `typealias`: `typealias CityData = WeatherData & LocationData`.
+- Take care with `Any`, `AnyObject`, and unconstrained generics, which make ambiguous
+  overloads easy to create.
 
-## 8. Fluent API Design
+**Anti-pattern:** `[any Shape]` or `func draw(_ shape: any Shape)` when every element or
+call has one concrete type. Use a generic or `some` and skip the box.
 
-- Favor method and function names that read as grammatical English phrases at the call site.
-- Name factory methods starting with `make`, e.g. `x.makeIterator()`.
-- The first argument to an initializer or factory method shouldn't form a phrase with the base name, e.g. `x.makeWidget(cogCount: 47)`.
-- Name a function or method after its side effects:
-  - No side effects: read as a noun phrase, e.g. `x.distance(to: y)`, `i.successor()`.
-  - Has side effects: read as an imperative verb phrase, e.g. `print(x)`, `x.sort()`, `x.append(y)`.
-  - For a mutating/nonmutating pair with similar semantics (the nonmutating version returns a new value instead of updating in place), name them consistently:
-    - If the operation is naturally a verb, use its imperative for the mutating form and add `ed`/`ing` for the nonmutating counterpart.
-    - If the operation is naturally a noun, use the noun for the nonmutating form and add a `form` prefix for the mutating counterpart.
-- A Boolean method or property should read as an assertion about the receiver when used nonmutatingly, e.g. `x.isEmpty`, `line1.intersects(line2)`.
+**Anti-pattern:** a protocol with one conforming type and no test double, written in case
+a second one appears. Add the protocol when the second type does.
 
-## 9. Argument Labels
+`Copyable`, `Sendable`, and `BitwiseCopyable` are inferred when a type meets their
+requirements, so writing them out changes nothing, except for `public` types, covered
+under [Concurrency](#concurrency).
 
-```swift
-func move(from start: Point, to end: Point)
-x.move(from: x, to: y)
-```
+## Extensions
 
-- Omit all labels when the arguments can't usefully be told apart, e.g. `min(number1, number2)`, `zip(sequence1, sequence2)`.
-- In an initializer that performs a value-preserving type conversion, omit the first argument label, e.g. `Int64(someUInt32)`.
-- When the first argument is part of a prepositional phrase, give it a label starting at the preposition, e.g. `x.removeBoxes(havingLength: 12)`.
-- Otherwise, if the first argument is part of a grammatical phrase, fold its words into the base name and omit the label, e.g. `x.addSubview(y)`.
+An extension needs a reason beyond splitting a file. If pasting every extension back into
+the type's main declaration would change nothing about what it does, the type shouldn't
+have been split.
 
-## 10. Error Handling
+Good reasons:
+
+- **Protocol defaults.** Give defaults only for the protocol's own requirements, and
+  sparingly. A conforming type can implement a requirement more simply, such as a
+  synchronous method satisfying an `async` requirement.
+- **Public API.** When a type has both internal and public surface, put the public API in
+  an extension directly below the type, marked `// MARK: - Public API`. Keep private
+  members in the type, and skip the split if everything is public. Stored properties
+  must stay in the type, but an extension can hold computed ones. Members of a
+  `public extension` are public by default.
+- **Conformances and shared utilities.** Extensions can add a conformance outside a type's
+  own file, or add a utility to a type you don't own. Put the utility on the most general
+  type that fits, such as `clamped(to:)` on `Comparable`.
+
+**Anti-pattern:** a method in a protocol extension that isn't a requirement of the
+protocol, with the same name as a method on a conforming type. Calls through
+`some Protocol` or `any Protocol` use the extension's version, not the type's, because
+only requirements are dispatched dynamically.
+
+## Access Control
+
+**Pattern:** keep the default `internal` and widen only what callers need. Use `private`
+for details of one declaration, `package` (tools version 5.9 and later) for code shared
+between targets of one package that outside users shouldn't see, `public` for API, and
+`open` only for classes and members designed to be subclassed or overridden from another
+module.
+
+**Anti-pattern:** `public` on everything in a library. Every public name is a promise, and
+removing it later is a breaking change. **Anti-pattern:** `@testable import` as the only
+way the package's own targets reach each other. Use `package`.
+
+## Error Handling
 
 - Use `guard` for early exits.
-- Use `try` to propagate errors instead of force-unwrapping with `try!`.
-- Use `defer` to delay a block of code until the current scope exits; it's especially useful for cleanup and for work that has to run regardless of which return path a function takes.
+- Propagate errors with `try`. Avoid `try!` and force unwraps unless failure truly can't
+  happen, and say why when it isn't obvious.
+- Use `defer` for cleanup that has to run on every return path.
+- Validate input and report failures explicitly. Don't return a success-shaped value that
+  hides one.
 
-## 11. File Structure
+**Pattern:** an error enum whose cases carry what the caller needs to explain or recover.
 
-This covers anything that outgrows a single code block: a library, a multi-target codebase, a monolithic project, or just a task that needs more than a snippet to solve.
+```swift
+enum ConfigError: Error {
+  case missingFile(path: String)
+  case invalidValue(key: String, value: String)
+}
+```
 
-- Library-shaped conventions, the public/private extension split among them, assume a project meant to be consumed by other code. If it's an executable, they're irrelevant: apply them where they still serve clarity, and skip them where they'd just add ceremony to a program nothing else will ever import. Some projects are monolithic instead.
-  - "Monolithic" here means the package has no separation into library, demo, and executable targets: there's just the one library or executable, and all its code lives in that single target. The code can still be spread across as many files as makes sense for organization; monolithic describes the package's target structure, not its file count.
-  - Small executables, command-line tools, and GUIs are typically monolithic. This also covers SwiftUI, and drop-in replacements for it such as SwiftCrossUI.
-  - A demo can graduate into a fully functional executable or GUI over time. Treat "monolithic" as a snapshot of the package's current target structure, not a permanent label; revisit it as the project grows.
-- Large-scale file I/O changes should ship in named phases (Phase A/B, Phase 1/2, or a three-to-five-phase plan), always in a predictable sequence, and always starting with scaffolding.
-  - As a guide rather than a rule, close each phase out with a bulleted task list of the phases already done and the ones still coming, marking off (`[x]`) whatever's complete. It's a lightweight form of memory retention across a rollout, not a required deliverable.
+**Anti-pattern:** `try?` on an operation whose failure the user should hear about. It
+turns a reason into `nil`. Use it only where "failed" and "absent" really mean the same
+thing.
 
-## 12. Unit Tests
+**Anti-pattern:** returning `-1`, `""`, or `nil` to mean "something went wrong". Throw.
 
-This section applies to file-based projects with unit tests.
+### Typed throws
 
-- Use Swift Testing (`import Testing`, `@Test`), not XCTest, for new tests.
-- Reduce duplication:
-  - Put commonly used helper functions, structs, protocols, and variables at the top level of the test file, or above the tests that share them.
-  - Use `@Test(arguments:)` to generate multiple cases from one test function, e.g. `@Test(arguments: ["1", "🦊", "fox"], ["jumped", "leaped", "flew"])`. If pairing two argument lists positionally rather than taking their cross product, zip them first with `zip()`.
-- Protocols and extensions can shape test fixtures the same way they shape production code.
-- Cover both the internal pipeline and the public API. A test suite that only exercises the public surface can miss bugs in the internals it doesn't observe directly, and one that only exercises internals can miss integration problems the public API surface would catch.
+`throws(SomeError)` (Swift 6.0 and later) limits a function to one error type, so callers
+can `switch` over it exhaustively and `throw .empty` works in the shorthand.
+
+```swift
+enum StatisticsError: Error, Equatable {
+  case noRatings
+  case invalidRating(Int)
+}
+
+func summarize(_ ratings: [Int]) throws(StatisticsError) -> Int {
+  guard !ratings.isEmpty else { throw .noRatings }
+  …
+}
+
+do {
+  try summarize(ratings)
+} catch {
+  switch error {   // error is StatisticsError here
+  case .noRatings: …
+  case .invalidRating(let value): …
+  }
+}
+```
+
+TSPL limits typed throws to three cases: embedded code that can't allocate, errors that
+are an internal detail of a module and always handled inside it, and generic code that
+only passes along a closure's errors. Plain `throws` is the default everywhere else.
+
+**Anti-pattern:** typed throws on public API that calls other modules or may fail in new
+ways later. Adding a case to the error type, or widening it to `any Error`, breaks every
+caller's exhaustive `catch`.
+
+## Concurrency
+
+Mode 6 checks for data races at compile time. Treat its errors as design feedback, not
+noise to silence.
+
+- Don't mark a function `async` unless it actually suspends.
+- Prefer value types that are naturally `Sendable`.
+- Use `@unchecked Sendable` only when you're protecting the state yourself, such as with
+  a `Mutex` or lock, and say how in a comment.
+
+### Main actor
+
+**Pattern:** for an app, game, or tool with one thread of UI or state, set the target's
+default isolation and opt work out of it, instead of marking types one by one. This
+needs tools version 6.2.
+
+```swift
+.executableTarget(
+  name: "App",
+  swiftSettings: [.defaultIsolation(MainActor.self)]
+)
+```
+
+Then mark CPU-heavy or blocking work `nonisolated`, or `@concurrent` for an `async`
+function that should always leave the caller's actor. Libraries usually keep the default
+`nonisolated` so callers choose.
+
+**Anti-pattern:** `@MainActor` on most types in a target, or `DispatchQueue.main.async`
+mixed with `async`/`await`. The compiler can't check work hopped through a dispatch queue.
+
+### Where nonisolated async functions run
+
+In Swift 6.4.3 with language mode 6, a `nonisolated` `async` function still runs off the
+caller's actor by default, so passing it a main-actor object fails with
+`sending 'self.box' risks causing data races`. The `NonisolatedNonsendingByDefault`
+upcoming feature makes such functions run on the caller's actor instead, and the error
+goes away. Check `Package.swift` for the feature before reasoning about where code runs,
+since the same source behaves differently with and without it. `swiftc
+-print-supported-features` lists it as enabled in language mode 7, so it will become the
+default there.
+
+### Sendable
+
+**Pattern:** mark `public` value types `Sendable` explicitly. Swift infers `Sendable` only
+for non-public types, so a public struct of `Int`s is still non-`Sendable` to other
+modules.
+
+```swift
+public struct Reading: Sendable {
+  public var value: Int
+}
+```
+
+Without it, a client's `struct Batch: Sendable { var readings: [Reading] }` fails with
+`stored property 'readings' of 'Sendable'-conforming struct 'Batch' contains non-Sendable
+type 'Reading'`. Adding the conformance later is safe; removing it breaks callers.
+
+To keep a type deliberately non-`Sendable`, such as a wrapper around a file descriptor,
+write `@available(*, unavailable) extension FileDescriptor: Sendable {}`, which also
+stops other code from adding the conformance. Swift 6.4 also accepts
+`struct FileDescriptor: ~Sendable`, which suppresses only the inferred conformance; 6.3
+rejects it without an experimental flag.
+
+**Anti-pattern:** `@preconcurrency import`, `nonisolated(unsafe)`, or `@unchecked Sendable`
+to make an error go away. Each moves the check from the compiler to you. Use them only
+for a dependency that hasn't adopted concurrency yet, or state that a lock really
+guards, and say which in a comment.
+
+### Global state
+
+**Pattern:** make global and `static` state a `let` of a `Sendable` type, isolate it to an
+actor, or guard it with `Mutex`.
+
+```swift
+@MainActor var settings = Settings()
+static let shared = Registry()   // Registry is Sendable
+```
+
+**Anti-pattern:** `static var shared` or a top-level `var` in a library. Mode 6 reports
+`var 'x' is not concurrency-safe because it is nonisolated global shared mutable state`.
+
+### Tasks
+
+- Prefer structured concurrency: `async let` for a fixed number of child tasks and
+  `withTaskGroup` or `withThrowingTaskGroup` for a variable number. Children are cancelled
+  and awaited with their parent.
+- `Task { }` inherits the current actor, priority, and task-local values. `Task.detached`
+  inherits none of them. Reach for `Task.detached` only when the work must not run on the
+  current actor and `@concurrent` or `nonisolated` doesn't fit.
+- Check `Task.isCancelled` or call `try Task.checkCancellation()` in long loops.
+
+**Anti-pattern:** `Task { try await save() }` in synchronous code with nothing reading the
+result. The error is dropped and nobody can cancel it. Keep the task's handle, or handle
+the error inside the task.
+
+**Anti-pattern:** capturing a `var` or a non-`Sendable` object in `Task.detached` and still
+using it outside. Mode 6 reports `sending value of non-Sendable type '() async -> ()'
+risks causing data races`. Pass a copy, or keep the work on one actor.
+
+## Memory Safety
+
+Swift requires exclusive access to a variable while it's being modified, and checks it at
+compile time where it can and at run time otherwise.
+
+**Anti-pattern:** passing the same variable as two `inout` arguments, or reading an array
+inside a closure while an element of it is passed `inout`.
+
+```swift
+modify(&value, &value)
+// error: inout arguments are not allowed to alias each other
+
+bump(&numbers[0]) { numbers[1] }
+// error: overlapping accesses to 'numbers', but modification requires exclusive access
+```
+
+Copy the value to a local first, then write it back. Accesses to separate stored
+properties of a local `struct` don't conflict, but the same accesses to a class property
+or a global can, and those are caught at run time.
+
+## Package Structure
+
+- Library conventions, such as the public API split, assume other code will import the
+  package. In an executable that nothing imports, keep them only where they aid clarity.
+- A monolithic package has one library or executable target holding all of its code,
+  across as many files as make sense. Small tools and GUIs are often monolithic,
+  including SwiftUI apps and those using drop-in replacements such as SwiftCrossUI. This
+  describes the current target structure, so revisit it as the project grows.
+- When an executable grows logic worth testing, consider moving it into a library target
+  with a thin executable on top, so tests and other tools can import it without its
+  top-level code.
+
+## Tests
+
+- Use Swift Testing (`import Testing`, `@Test`) rather than XCTest for new tests, unless
+  the suite already uses XCTest.
+- Reduce duplication with shared helpers above the tests that use them, and generate
+  cases with `@Test(arguments:)`. Two argument lists produce every combination, so pair
+  them with `zip()` when you want them matched by position.
+- Cover both the internals and the public API, since each can hide bugs the other misses.
+  `@testable import` reaches internal code.
+- Keep fixtures realistic. Hand-written samples tend to contain only the shapes their
+  author already knows about, so test against real data when it's available.
+
+```swift
+@Test func `empty input throws`() {
+  #expect(throws: StatisticsError.noRatings) { try summarize([]) }
+}
+
+@Test(arguments: zip([[1, 2], [3]], [3, 3]))
+func `sums ratings`(ratings: [Int], expected: Int) throws {
+  #expect(try summarize(ratings) == expected)
+}
+```
+
+**Anti-pattern:** `XCTAssertEqual` inside an `@Test`. In Swift 6.4's default `limited`
+interop mode, a failing `XCTAssert` there only adds a warning, and the test still passes.
+On 6.3 it passes with no warning at all. Use one framework's assertions per test, and on
+6.4 run CI with
+`SWIFT_TESTING_XCTEST_INTEROP_MODE=complete` while migrating so leftovers fail. The
+modes are in [references/versions.md](references/versions.md).
+
+**Anti-pattern:** `Task.sleep` or a fixed delay to wait for async work. Await the work
+directly, or use `confirmation` for callbacks.
+
+**Anti-pattern:** a `for` loop of cases inside one `@Test`. The first failure hides the
+rest; use `arguments:` so each case reports on its own.
+
+## Verifying
+
+A build proves the types line up and a passing suite proves the tests pass. Neither
+shows the program does what was asked.
+
+1. Run `swift build` and `swift test`. Use `swift test --filter <name>` while iterating,
+   then run the whole suite.
+2. Run the project's format script if it has one. `swift format` ships with the
+   toolchain.
+3. Run the program when the change affects what it does, and check its output against
+   what was asked. For a library, call it from a small scratch package outside the
+   repository, which also proves the public API is enough without `@testable`.
+4. For a cross-platform package, build on each platform CI claims, or say which you
+   couldn't. A Linux build doesn't check Apple availability, and a macOS build doesn't
+   check Foundation's Linux gaps.
+5. For a graphical program, look at it. Capture a screenshot on a virtual display rather
+   than the active desktop, and look at the image, since a capture can succeed on a blank
+   frame.
+6. Report what was checked, which toolchain and platform ran it, and what wasn't, such as
+   Apple platforms from a Linux machine or an older toolchain the tools version claims.
+
+## Symptoms
+
+Messages are from Swift 6.4.3; older toolchains word some differently.
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `package 'x' is using Swift tools version 6.2.0 but the installed version is 6.1.0` | Tools version newer than the toolchain. Install a newer toolchain, or lower the tools version and build with the older one to prove it. |
+| `'Regex' is only available in macOS 13.0 or newer` | API newer than `platforms`. Raise the floor or guard with `#available`. Linux won't show this. |
+| Builds on Linux, fails on macOS CI | Apple availability, or a Foundation API that differs by platform. |
+| Builds on 6.2, fails on an older toolchain the package claims | Newer syntax under an older tools version. Build with that toolchain. |
+| `sending 'x' risks causing data races` | A non-`Sendable` value crosses actors and is still used on this side. Make it `Sendable`, pass a copy, or keep the work on one actor. Check for `NonisolatedNonsendingByDefault`. |
+| `sending value of non-Sendable type '() async -> ()' risks causing data races` | A task closure captures a `var` or non-`Sendable` object. Capture a copy, or don't detach. |
+| `var 'x' is not concurrency-safe because it is nonisolated global shared mutable state` | Global or `static var`. Make it a `let`, isolate it to an actor, or guard it with `Mutex`. |
+| `let 'x' is not concurrency-safe because non-'Sendable' type 'Y' may have shared mutable state` | A global or `static let` holding a class or other non-`Sendable` value. Make `Y` `Sendable`, or isolate `x` to an actor. |
+| `main actor-isolated property 'x' can not be referenced from a nonisolated context` | Main-actor state read from nonisolated code. Isolate the caller, or `await` from an `async` context. |
+| `stored property 'x' of 'Sendable'-conforming struct 'Y' contains non-Sendable type 'Z'` | `Z` is public from another module and not marked `Sendable`. Add the conformance in its module. |
+| `expression is 'async' but is not marked with 'await'` | Missing `await`, or the call crosses to another actor. |
+| `use of protocol 'P' as a type must be written 'any P'` | `ExistentialAny` is on. Write `any P`, or use `some P` or a generic. |
+| `inout arguments are not allowed to alias each other` | Same variable passed as two `inout` arguments. Copy one to a local. |
+| `overlapping accesses to 'x', but modification requires exclusive access` | `x` is read while it's being modified. Copy to a local, then write back. |
+| `Simultaneous accesses to …, but modification requires exclusive access` at run time | Same conflict on a class property or global, which the compiler can't see. |
+| Memory grows and `deinit` never runs | A reference cycle, often a stored closure capturing `self`. Capture `self` weakly. |
+| An error disappears and a value is just `nil` | `try?` on a failure that needed reporting. Propagate it. |
+| `unable to type-check this expression in reasonable time` | A long expression mixing literals, operators, and overloads. Split it into named parts with explicit types. |
+| A test passes no matter what, with "Replace XCTest API such as 'XCTAssert'" | `XCTAssert` inside `@Test` under the default `limited` interop mode. Use `#expect` or `#require`, and `SWIFT_TESTING_XCTEST_INTEROP_MODE=complete` in CI. |
+| `unknown argument: '-target-arch-variant'` on every compile | An older toolchain, such as 6.3.3, with a newer Xcode SDK. Point `SDKROOT` at an SDK of the same era; see [references/versions.md](references/versions.md). |
+| `'~Sendable' requires -enable-experimental-feature TildeSendable` | Swift 6.3 or older. Use an unavailable `Sendable` extension instead. |
+| A script can't find the built binary after moving to 6.4 | Swift Build is the default, and products moved to `.build/out/Products/Debug`. Use `swift build --show-bin-path`. |
+| `'InlineArray' is only available in macOS 26.0 or newer` | Newer standard library types need a newer Apple OS as well as the toolchain. See [references/versions.md](references/versions.md). |
+| `macro 'expect(throws:…)' requires that 'E' conform to 'Equatable'` | `#expect(throws: SomeError.case)` compares values. Make the error `Equatable`, or pass `SomeError.self`. |
+| A conforming type's method is ignored through `some P` | The method lives only in a protocol extension, not in the protocol's requirements. |
