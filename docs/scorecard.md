@@ -114,7 +114,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | PACK-7 | Content health saves and restores; tampered values are rejected | done | `healthSurvivesASaveAndRejectsTamperedValues` |
 | PACK-8 | A packed format for distributing packs | missing | Format not chosen yet (Yamagata Phase 4) |
 | PACK-9 | Wants and fears load from packs | missing | `MotiveEngineSWAF` reads standalone `swaf.xml`; content-pack integration remains open (Nishi-Kyushu) |
-| PACK-10 | The NewbieHouse example runs on content packs end to end, including a mod and a broken mod | done | `Examples/NewbieHouse/Content`; `newbieHouseExampleContentLoadsAndCoversItsLayout`; the example also loads its standalone `swaf.xml` and reports friendship milestones |
+| PACK-10 | The NewbieHouse example runs on content packs end to end, including a mod and a broken mod | done | `Examples/NewbieHouse/Content`; `newbieHouseExampleContentLoadsAndCoversItsLayout`; the example also loads its standalone `swaf.xml` and reports friendship milestones. It is a separate package with a `swift-argument-parser` command line, covered by `CommandTests.swift` (`swift test --package-path Examples`) |
 | PACK-11 | Lot layouts decode, validate, and build worlds; missing content is rejected or skipped explicitly | done | `LotLayoutTests.swift`: `layoutsDecodeAndBuildAValidatedWorld`, `missingContentIsRejectedUnlessTheGameSkipsIt`, `invalidLayoutsAreRejected`, `incompleteMotivesAndOutOfBoundsPositionsAreRejected` |
 
 ## Wants and fears

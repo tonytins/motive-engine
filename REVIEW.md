@@ -11,8 +11,8 @@ checks against are in [AGENTS.md](AGENTS.md).
 - Check the available build, test, benchmark, and CI results.
 - Run `swift build` and `swift test` when the change or its verification
   warrants it.
-- Run `swift run NewbieHouse` for session, event, buff, or content-loading
-  behavior.
+- Run `swift run --package-path Examples NewbieHouse` for session, event, buff,
+  or content-loading behavior.
 - Run `swift run -c release MotiveEngineBenchmarks` for a benchmarked or hot
   path. Report checks that could not run; do not report them as verified.
 

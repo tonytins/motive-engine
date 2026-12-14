@@ -25,16 +25,17 @@ instead.
 You need Swift 6.3 or later on macOS or Linux. From the repository root:
 
 ```sh
-swift build        # build everything
-swift test         # run every test suite
-swift run NewbieHouse                            # run the example
+swift build                                      # build the libraries, tests, and benchmarks
+swift test                                       # run every test suite
+swift test --package-path Examples               # run the example's tests
+swift run --package-path Examples NewbieHouse    # run the example
 swift run -c release MotiveEngineBenchmarks      # check performance budgets
 swift package generate-documentation --target MotiveEngine
 swift package generate-documentation --target MotiveEngineSWAF
 ```
 
 Continuous integration builds the package and runs the tests on macOS for
-every push and pull request to `main`.
+every push and pull request to `main`, including the example package.
 
 ## How the project is organized
 
@@ -44,7 +45,7 @@ every push and pull request to `main`.
 | `Sources/MotiveEngine/VM/` | Robusta, the scripting language: lexer, parser, compiler, and runtime. |
 | `Sources/MotiveEngineSWAF/` | Wants and fears, an optional library that builds only on the core's public API. |
 | `Tests/` | Swift Testing suites for each library. |
-| `Examples/NewbieHouse/` | A small program that runs two Sims on a sample lot. |
+| `Examples/` | A separate Swift package: the runnable `NewbieHouse` example and its command-line tests. |
 | `Benchmarks/` | Performance checks for the workloads in the [scorecard](./scorecard.md). |
 | `schema/` | XML schemas for mod files and the legacy JSON item schema. |
 | `docs/` | Architecture, roadmap, modding, and this guide. |

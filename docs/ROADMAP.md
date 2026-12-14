@@ -1,6 +1,6 @@
 # Motive Engine roadmap
 
-> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (NewbieHouse demonstrates relationship milestones through SWAF; Yamanote is complete) · **Stage:** alpha
+> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (the NewbieHouse example is its own package with a `swift-argument-parser` command line) · **Stage:** alpha
 
 Forward-looking: where the engine stands, what blocks the next stage, and
 what comes next. Measured numbers and verified checklists are in the
@@ -242,6 +242,7 @@ Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-14 | minor | The NewbieHouse example is its own Swift package under `Examples/`, depending on the engine by path, and its entry point uses `swift-argument-parser` instead of hand-parsed arguments. The root package no longer builds the example: use `swift build --package-path Examples`, `swift test --package-path Examples`, and `swift run --package-path Examples NewbieHouse`. CI builds and tests the example package. Estimates unchanged. |
 | 2026-12-14 | minor | XML content readers ignore unknown elements, attributes, and text so older engines can read newer content. Lot layouts return to one unversioned format; relationship pairs no longer require a version bump. The API remains pre-1.0, so format versions stay at 1. |
 | 2026-12-14 | minor | Yamanote complete: NewbieHouse loads a standalone `swaf.xml`, keeps one goal state per Sim, raises directed friendships through explicit commands, reports friend and best-friend milestones, records targeted memories, and shows lifetime-goal completion, related-want scoring, and fear losses. Yamanote is 100% complete with no open estimate. |
 | 2026-12-14 | minor | Yamanote core: added code-supplied Sim-targeted interactions, two-party reservations and routing, validated directed relationship state, relationship-scaled social effects, and optional lot relationship pairs. Missing pairs use neutral 50; the legacy per-Sim field stays ignored. The alpha socializing gate now passes. Yamanote is 80% complete with 8–16 hours estimated for the NewbieHouse SWAF demonstration. |

@@ -46,16 +46,6 @@ let package = Package(
             dependencies: ["MotiveEngine"],
             path: "Benchmarks/MotiveEngineBenchmarks",
         ),
-        .executableTarget(
-            name: "NewbieHouse",
-            dependencies: ["MotiveEngine", "MotiveEngineSWAF"],
-            path: "Examples/NewbieHouse",
-            resources: [
-                .copy("lot.xml"),
-                .copy("swaf.xml"),
-                .copy("Content"),
-            ],
-        ),
     ],
     swiftLanguageModes: [.v6],
 )

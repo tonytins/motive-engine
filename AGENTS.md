@@ -2,13 +2,14 @@
 
 Motive Engine is a reusable, render-agnostic engine for needs-driven life
 simulations in the style of The Sims, written in **Swift only** (Swift 6.3,
-language mode 6) as a Swift package for macOS and Linux. It has **no
-external dependencies**; don't add one without the owner's approval. Write
-the name as **Motive Engine** in prose and docs; the modules and products
-are `MotiveEngine` and `MotiveEngineSWAF`. The goal is one engine that games
-from Sims 1-style to Sims 3-style can build on, with content that modders
-can extend safely. The engine reports what happens; games decide how to
-show it. Read this file first, then `docs/`.
+language mode 6) as a Swift package for macOS and Linux. The library targets
+have **no external dependencies**; don't add one without the owner's approval.
+The example is a separate package that uses `swift-argument-parser` for its
+command line. Write the name as **Motive Engine** in prose and docs; the
+modules and products are `MotiveEngine` and `MotiveEngineSWAF`. The goal is
+one engine that games from Sims 1-style to Sims 3-style can build on, with
+content that modders can extend safely. The engine reports what happens;
+games decide how to show it. Read this file first, then `docs/`.
 
 **The API is still subject to change.** Motive Engine is pre-1.0, so keep
 format versions at 1 and make changes forward-compatible instead of raising a
@@ -55,7 +56,10 @@ Sources/
 Tests/
   MotiveEngineTests/         core suites (Swift Testing)
   MotiveEngineSWAFTests/     SWAF suites
-Examples/NewbieHouse/        runnable example: two Sims on a lot from lot.xml
+Examples/                    a separate package, built with `--package-path Examples`
+  Package.swift              depends on the engine at the repository root
+  NewbieHouse/               runnable example: two Sims on a lot from lot.xml
+  Tests/NewbieHouseTests/    command-line parsing tests
 Benchmarks/                  performance budgets (see the scorecard)
 schema/                      content-file schemas
 docs/                        architecture, roadmap, scorecard, guides
@@ -221,9 +225,11 @@ close scorecard rows, then the long tail.
 ## 5. Before you finish a task
 
 ```sh
-swift build                                     # every target: libraries, tests, example, benchmarks
+swift build                                     # every target: libraries, tests, benchmarks
 swift test                                      # all suites
-swift run NewbieHouse                           # if you touched the session, events, buffs, or content loading
+swift build --package-path Examples             # the example package
+swift test --package-path Examples              # the example's tests
+swift run --package-path Examples NewbieHouse   # if you touched the session, events, buffs, or content loading
 swift run -c release MotiveEngineBenchmarks     # if you touched a benchmarked or hot path
 grep -rnE 'try!|as!|fatalError|precondition|preconditionFailure' Sources   # must print nothing
 ```

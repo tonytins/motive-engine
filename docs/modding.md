@@ -11,8 +11,9 @@ planned but not finished are listed at the end.
 Working packs to copy from are in
 [`Examples/NewbieHouse/Content`](../Examples/NewbieHouse/Content): a base
 pack, a mod that depends on it and overrides its TV, and a deliberately
-broken mod. Run `swift run NewbieHouse path/to/your-pack` to try your own
-pack against them.
+broken mod. Run
+`swift run --package-path Examples NewbieHouse path/to/your-pack` to try your
+own pack against them.
 
 ## Your first pack
 

@@ -69,11 +69,15 @@ while a standalone `swaf.xml` supplies friendship wants, fears, and a lifetime
 goal. The example raises friendships through explicit session
 commands and turns friend and best-friend milestones into SWAF memories.
 
+The example is its own Swift package in `Examples/`, so it builds separately
+from the engine and depends on this repository by path:
+
 ```sh
-swift run NewbieHouse                    # base content and the newbie-extras mod
-swift run NewbieHouse --broken-mod       # also load a mod whose scripts fail, to watch script health at work
-swift run NewbieHouse path/to/my-mod     # try your own pack against the example
-swift run NewbieHouse --lot my-lot.xml   # use a different layout
+swift run --package-path Examples NewbieHouse                    # base content and the newbie-extras mod
+swift run --package-path Examples NewbieHouse --broken-mod       # also load a mod whose scripts fail, to watch script health at work
+swift run --package-path Examples NewbieHouse path/to/my-mod     # try your own pack against the example
+swift run --package-path Examples NewbieHouse --lot my-lot.xml   # use a different layout
+swift run --package-path Examples NewbieHouse --help             # list every option
 ```
 
 Ambient items, such as the Stereo, buff nearby Sims. The legacy per-Sim

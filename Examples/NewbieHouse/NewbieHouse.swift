@@ -1,3 +1,4 @@
+import ArgumentParser
 import Foundation
 import MotiveEngine
 import MotiveEngineSWAF
@@ -13,18 +14,42 @@ import MotiveEngineSWAF
 ///
 /// The example runs its own friendship policy: a completed conversation raises
 /// both Sims' directed values, and crossing the friend or best-friend threshold
-/// reports an event and records a targeted SWAF memory.
-///
-/// Usage:
-///
-///     swift run NewbieHouse [--broken-mod] [--lot <file>] [<pack folder> ...]
-///
-/// - `--broken-mod` also loads `broken-gadgets`, whose scripts always fail, to
-///   show cooldowns, fallbacks, and disabled content.
-/// - `--lot` loads a different layout.
-/// - Any other argument is a pack folder to load after the bundled packs.
+/// reports an event and records a targeted SWAF memory. Pass `--help` to list
+/// the options.
 @main
-private enum NewbieHouse {
+struct NewbieHouse: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "NewbieHouse",
+        abstract: "Simulates two Sims in a small house and prints what happens.",
+        discussion: """
+        Items come from the bundled base and newbie-extras packs. The bundled
+        lot.xml places the Sims and items, and swaf.xml supplies wants, fears,
+        and a lifetime goal. Any pack folders given as arguments load after the
+        bundled packs.
+        """,
+    )
+
+    /// Also loads the `broken-gadgets` mod, whose scripts always fail, to show
+    /// cooldowns, fallbacks, and disabled content.
+    @Flag(
+        name: .customLong("broken-mod"),
+        help: "Also load the broken-gadgets mod, whose scripts always fail.",
+    )
+    var loadsBrokenMod = false
+
+    /// A layout to use instead of the bundled `lot.xml`.
+    @Option(help: "A layout to use instead of the bundled lot.xml.")
+    var lot: String?
+
+    /// The URL of `lot`, or `nil` to use the bundled layout.
+    private var lotURL: URL? {
+        lot.map { URL(fileURLWithPath: $0) }
+    }
+
+    /// Pack folders to load after the bundled packs.
+    @Argument(help: "Pack folders to load after the bundled packs.")
+    var extraPackFolders: [String] = []
+
     private static let stepSeconds = 5.0
     private static let stepCount = 36
     private static let summaryInterval = 6
@@ -35,21 +60,12 @@ private enum NewbieHouse {
         static let chatInteractionID = "chat"
     }
 
-    static func main() {
-        do {
-            try run(options: Options(arguments: Array(CommandLine.arguments.dropFirst())))
-        } catch {
-            FileHandle.standardError.write(Data("NewbieHouse failed: \(error)\n".utf8))
-            exit(1)
-        }
-    }
-
-    private static func run(options: Options) throws {
+    mutating func run() throws {
         let content = try ContentLoading.load(
-            includingBrokenMod: options.loadsBrokenMod,
-            extraPacks: options.extraPackFolders
+            includingBrokenMod: loadsBrokenMod,
+            extraPacks: extraPackFolders.map { URL(fileURLWithPath: $0) },
         )
-        let layoutURL = try options.lotURL ?? ContentLoading.bundledURL("lot", extension: "xml")
+        let layoutURL = try lotURL ?? ContentLoading.bundledURL("lot", extension: "xml")
         let layout = try LotLayout(xmlData: Data(contentsOf: layoutURL))
         guard let lotID = LotID("newbie-lot") else {
             throw NewbieHouseError.invalidIdentifier("newbie-lot")
@@ -82,14 +98,14 @@ private enum NewbieHouse {
         var session = try SimulationSession(
             state: world.state,
             content: content,
-            motiveDecayRates: decayRates(),
-            buffRules: buffRules(),
+            motiveDecayRates: Self.decayRates(),
+            buffRules: Self.buffRules(),
             scriptFailurePolicy: ScriptFailurePolicy(
                 cooldownSeconds: 20,
                 failuresBeforeDisabling: 2,
                 disabledInteractionsBeforeDisablingPack: 3
             ),
-            simInteractionDefinitions: try socialInteractions()
+            simInteractionDefinitions: try Self.socialInteractions()
         )
 
         let start = SimulationSnapshot(state: session.state)
@@ -115,14 +131,14 @@ private enum NewbieHouse {
         var scheduledChats = 0
         var completedChats = 0
 
-        for stepIndex in 1 ... stepCount {
-            let time = Double(stepIndex) * stepSeconds
+        for stepIndex in 1 ... Self.stepCount {
+            let time = Double(stepIndex) * Self.stepSeconds
 
             // The player asks the Sims to talk at intervals until the
             // friendship story is complete. A running conversation is left
             // alone; any other action is cancelled so the request happens now.
             let chatInProgress = latest.sims.contains { $0.activeAction?.offer.targetSimID != nil }
-            if completedChats < chatsToDemonstrate,
+            if completedChats < Self.chatsToDemonstrate,
                !chatInProgress,
                stepIndex >= nextChatStep
             {
@@ -142,7 +158,7 @@ private enum NewbieHouse {
                 nextChatStep = stepIndex + 9
             }
 
-            let result = try session.step(bySeconds: stepSeconds, commands: pendingCommands)
+            let result = try session.step(bySeconds: Self.stepSeconds, commands: pendingCommands)
             pendingCommands = []
             latest = result.snapshot
 
@@ -177,7 +193,7 @@ private enum NewbieHouse {
             let goalUpdate = try goals.observe(
                 events: result.events,
                 sims: result.snapshot.sims,
-                overSeconds: stepSeconds
+                overSeconds: Self.stepSeconds
             )
             goalLines += goalUpdate.lines
             pendingCommands += goalUpdate.commands
@@ -185,7 +201,7 @@ private enum NewbieHouse {
                 print("[t=\(Narrator.format(time))s] \(line)")
             }
 
-            if stepIndex.isMultiple(of: summaryInterval) || stepIndex == stepCount {
+            if stepIndex.isMultiple(of: Self.summaryInterval) || stepIndex == Self.stepCount {
                 narrator.printMap(result.snapshot)
                 narrator.printMotives(result.snapshot, at: time)
                 for line in try goals.statusLines(result.snapshot) {
