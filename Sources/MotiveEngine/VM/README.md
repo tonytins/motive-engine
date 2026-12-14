@@ -107,8 +107,11 @@ to IR. `RobustaCompiler.compile(_:using:)` exposes the source-to-JSON stage.
 AST-only and raw-IR run entry points are internal test seams; application code
 should use the source runner.
 
-The runtime enforces a 100,000-instruction execution limit per run. This also
-bounds loops and repeated state transitions.
+The runtime enforces a 100,000-instruction execution limit per run and a
+256-call recursion limit. Function calls use explicit interpreter frames, so
+reaching the call-depth limit produces a `RuntimeError` instead of exhausting
+the host call stack. The instruction limit also bounds loops and repeated
+state transitions.
 
 ## Lexical Rules
 

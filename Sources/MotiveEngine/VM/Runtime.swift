@@ -140,6 +140,43 @@ private enum ExecutionSignal {
     case transitioned(String)
 }
 
+private enum ExecutionContinuation {
+    case root
+    case rootFunction(scopeDepth: Int, previousNamespace: String?)
+    case function(scopeDepth: Int, previousNamespace: String?)
+    case scope(scopeDepth: Int)
+    case conditional(
+        then: [Instruction],
+        otherwise: [Instruction],
+        stackDepth: Int
+    )
+    case loopCondition(
+        condition: [Instruction],
+        body: [Instruction],
+        stackDepth: Int
+    )
+    case loopBody(condition: [Instruction], body: [Instruction], scopeDepth: Int)
+    case match(
+        cases: [(MatchPattern, [Instruction])],
+        stackDepth: Int
+    )
+    case attemptBody(
+        errorName: String,
+        handler: [Instruction],
+        stackDepth: Int,
+        scopeDepth: Int,
+        callDepth: Int,
+        namespace: String?
+    )
+    case attemptHandler(scopeDepth: Int)
+}
+
+private struct ExecutionFrame {
+    let instructions: [Instruction]
+    var instructionIndex = 0
+    let continuation: ExecutionContinuation
+}
+
 struct Interpreter {
     private let instructions: [Instruction]
     private let hostFunctions: [String: Int]
@@ -312,6 +349,24 @@ struct Interpreter {
         arguments: [RuntimeValue],
         callName: String
     ) throws -> ExecutionSignal {
+        var frames: [ExecutionFrame] = []
+        try appendFunctionFrame(
+            function,
+            arguments: arguments,
+            callName: callName,
+            to: &frames,
+            isRoot: true
+        )
+        return try runFrames(&frames)
+    }
+
+    private mutating func appendFunctionFrame(
+        _ function: RuntimeFunction,
+        arguments: [RuntimeValue],
+        callName: String,
+        to frames: inout [ExecutionFrame],
+        isRoot: Bool = false
+    ) throws {
         guard callDepth < callDepthLimit else {
             throw RuntimeError(message: "Program exceeded the \(callDepthLimit)-call recursion limit.")
         }
@@ -320,6 +375,7 @@ struct Interpreter {
                 message: "Function '\(callName)' expects \(function.parameters.count) argument(s), got \(arguments.count)."
             )
         }
+        let scopeDepth = scopes.count
         scopes.append(Dictionary(
             uniqueKeysWithValues: zip(function.parameters, arguments).map { name, value in
                 (name, RuntimeBinding(value: value, isMutableReference: false))
@@ -328,206 +384,377 @@ struct Interpreter {
         callDepth += 1
         let previousNamespace = currentNamespace
         currentNamespace = function.namespace
-        defer {
-            currentNamespace = previousNamespace
-            scopes.removeLast()
-            callDepth -= 1
-        }
-
-        switch try execute(function.body) {
-        case .complete:
-            return .complete
-        case let .returned(value):
-            return .returned(value)
-        case let .transitioned(state):
-            return .transitioned(state)
-        }
+        let continuation: ExecutionContinuation = isRoot
+            ? .rootFunction(scopeDepth: scopeDepth, previousNamespace: previousNamespace)
+            : .function(scopeDepth: scopeDepth, previousNamespace: previousNamespace)
+        frames.append(ExecutionFrame(instructions: function.body, continuation: continuation))
     }
 
     private mutating func execute(_ instructions: [Instruction]) throws -> ExecutionSignal {
-        for instruction in instructions {
-            executedInstructions += 1
-            guard executedInstructions <= instructionLimit else {
-                throw RuntimeError(
-                    message: "Program exceeded the \(instructionLimit)-instruction execution limit."
-                )
-            }
+        var frames = [ExecutionFrame(instructions: instructions, continuation: .root)]
+        return try runFrames(&frames)
+    }
 
-            switch instruction {
-            case let .pushNumber(value):
-                stack.append(.number(value))
-            case let .pushBoolean(value):
-                stack.append(.boolean(value))
-            case let .pushTrilean(value):
-                stack.append(.trilean(value))
-            case let .pushString(value):
-                stack.append(.string(value))
-            case .pushNone:
-                stack.append(.none)
-            case let .load(name):
-                stack.append(try load(name))
-            case let .store(name):
-                try store(name, value: pop(), isMutableReference: false)
-            case let .storeMutable(name):
-                try store(name, value: pop(), isMutableReference: true)
-            case let .assign(name):
-                let value = try pop()
-                guard let binding = binding(named: name) else {
-                    throw RuntimeError(message: "Unknown value '\(name)'.")
+    private mutating func runFrames(_ frames: inout [ExecutionFrame]) throws -> ExecutionSignal {
+        while !frames.isEmpty {
+            do {
+                guard let frameIndex = frames.indices.last else {
+                    return .complete
                 }
-                guard binding.isMutableReference else {
-                    throw RuntimeError(
-                        message: "Cannot mutate through immutable value '\(name)'."
-                    )
-                }
-                binding.reference.value = value.resolved
-            case .negate:
-                let operand = try pop().resolved
-                guard case let .number(value) = operand else {
-                    throw typeError("Unary '-' requires a number, got \(operand.typeName).")
-                }
-                stack.append(.number(-value))
-            case .not:
-                let operand = try pop().resolved
-                switch operand {
-                case let .boolean(value):
-                    stack.append(.boolean(!value))
-                case let .trilean(value):
-                    stack.append(.trilean(value.negated()))
-                default:
-                    throw typeError("Operator '!' requires Bool or Trilean, got \(operand.typeName).")
-                }
-            case .add, .subtract, .multiply, .divide,
-                 .equal, .notEqual, .lessThan, .lessThanOrEqual,
-                 .greaterThan, .greaterThanOrEqual, .and, .or:
-                let right = try pop()
-                let left = try pop()
-                stack.append(try evaluate(instruction, left: left, right: right))
-            case let .call(name, argumentCount):
-                guard stack.count >= argumentCount else {
-                    throw RuntimeError(message: "Stack underflow while preparing call to '\(name)'.")
-                }
-                let startIndex = stack.count - argumentCount
-                let arguments = Array(stack[startIndex...])
-                stack.removeSubrange(startIndex...)
-                if let arity = hostFunctions[name] {
-                    guard arguments.count == arity else {
-                        throw RuntimeError(
-                            message: "Function '\(name)' expects \(arity) argument(s), got \(arguments.count)."
-                        )
+                let frame = frames[frameIndex]
+                guard frame.instructionIndex < frame.instructions.count else {
+                    if let signal = try completeExecution(.complete, frames: &frames) {
+                        return signal
                     }
-                    hostCalls.append(HostCall(name: name, arguments: arguments.map(\.hostValue)))
-                    stack.append(.none)
                     continue
                 }
-                let function = try resolveFunction(named: name)
-                switch try invoke(function, arguments: arguments, callName: name) {
-                case .complete:
-                    stack.append(.none)
-                case let .returned(value):
-                    stack.append(value)
-                case let .transitioned(state):
-                    return .transitioned(state)
-                }
-            case .print:
-                output.append(try pop().displayValue)
-            case .discard:
-                _ = try pop()
-            case let .conditional(condition, then, otherwise):
-                if try conditionValue(condition) {
-                    let signal = try executeInScope(then)
-                    if case .complete = signal { break }
-                    return signal
-                } else {
-                    let signal = try executeInScope(otherwise)
-                    if case .complete = signal { break }
-                    return signal
-                }
-            case let .loop(condition, body):
-                while try conditionValue(condition) {
-                    let signal = try executeInScope(body)
-                    if case .complete = signal { continue }
-                    return signal
-                }
-            case let .match(expression, cases):
-                let subject = try evaluate(expression)
-                if let selected = cases.first(where: { matches(subject, pattern: $0.0) }) {
-                    let signal = try executeInScope(selected.1)
-                    if case .complete = signal { break }
-                    return signal
-                }
-            case let .attempt(body, errorName, handler):
-                do {
-                    let signal = try executeInScope(body)
-                    if case .complete = signal { break }
-                    return signal
-                } catch let runtimeError as RuntimeError {
-                    let signal = try executeInScope(
-                        handler,
-                        binding: (errorName, .string(runtimeError.message))
+
+                let instruction = frame.instructions[frame.instructionIndex]
+                frames[frameIndex].instructionIndex += 1
+                executedInstructions += 1
+                guard executedInstructions <= instructionLimit else {
+                    throw RuntimeError(
+                        message: "Program exceeded the \(instructionLimit)-instruction execution limit."
                     )
-                    if case .complete = signal { break }
-                    return signal
                 }
-            case .throwError:
-                let value = try pop().resolved
-                throw RuntimeError(message: value.displayValue)
-            case let .return(hasValue):
-                return .returned(hasValue ? try pop() : .none)
-            case .function, .module, .stateDeclaration:
-                break
-            case let .transition(to):
-                return .transitioned(to)
+
+                if let signal = try execute(
+                    instruction,
+                    frames: &frames
+                ), let result = try completeExecution(signal, frames: &frames) {
+                    return result
+                }
+            } catch let error as RuntimeError {
+                guard try recover(error, frames: &frames) else {
+                    throw error
+                }
             }
         }
         return .complete
     }
 
-    private mutating func executeInScope(
+    private mutating func execute(
+        _ instruction: Instruction,
+        frames: inout [ExecutionFrame]
+    ) throws -> ExecutionSignal? {
+        switch instruction {
+        case let .pushNumber(value):
+            stack.append(.number(value))
+        case let .pushBoolean(value):
+            stack.append(.boolean(value))
+        case let .pushTrilean(value):
+            stack.append(.trilean(value))
+        case let .pushString(value):
+            stack.append(.string(value))
+        case .pushNone:
+            stack.append(.none)
+        case let .load(name):
+            stack.append(try load(name))
+        case let .store(name):
+            try store(name, value: pop(), isMutableReference: false)
+        case let .storeMutable(name):
+            try store(name, value: pop(), isMutableReference: true)
+        case let .assign(name):
+            let value = try pop()
+            guard let binding = binding(named: name) else {
+                throw RuntimeError(message: "Unknown value '\(name)'.")
+            }
+            guard binding.isMutableReference else {
+                throw RuntimeError(
+                    message: "Cannot mutate through immutable value '\(name)'."
+                )
+            }
+            binding.reference.value = value.resolved
+        case .negate:
+            let operand = try pop().resolved
+            guard case let .number(value) = operand else {
+                throw typeError("Unary '-' requires a number, got \(operand.typeName).")
+            }
+            stack.append(.number(-value))
+        case .not:
+            let operand = try pop().resolved
+            switch operand {
+            case let .boolean(value):
+                stack.append(.boolean(!value))
+            case let .trilean(value):
+                stack.append(.trilean(value.negated()))
+            default:
+                throw typeError("Operator '!' requires Bool or Trilean, got \(operand.typeName).")
+            }
+        case .add, .subtract, .multiply, .divide,
+             .equal, .notEqual, .lessThan, .lessThanOrEqual,
+             .greaterThan, .greaterThanOrEqual, .and, .or:
+            let right = try pop()
+            let left = try pop()
+            stack.append(try evaluate(instruction, left: left, right: right))
+        case let .call(name, argumentCount):
+            guard stack.count >= argumentCount else {
+                throw RuntimeError(message: "Stack underflow while preparing call to '\(name)'.")
+            }
+            let startIndex = stack.count - argumentCount
+            let arguments = Array(stack[startIndex...])
+            stack.removeSubrange(startIndex...)
+            if let arity = hostFunctions[name] {
+                guard arguments.count == arity else {
+                    throw RuntimeError(
+                        message: "Function '\(name)' expects \(arity) argument(s), got \(arguments.count)."
+                    )
+                }
+                hostCalls.append(HostCall(name: name, arguments: arguments.map(\.hostValue)))
+                stack.append(.none)
+                return nil
+            }
+            let function = try resolveFunction(named: name)
+            try appendFunctionFrame(
+                function,
+                arguments: arguments,
+                callName: name,
+                to: &frames
+            )
+        case .print:
+            output.append(try pop().displayValue)
+        case .discard:
+            _ = try pop()
+        case let .conditional(condition, then, otherwise):
+            frames.append(ExecutionFrame(
+                instructions: condition,
+                continuation: .conditional(
+                    then: then,
+                    otherwise: otherwise,
+                    stackDepth: stack.count
+                )
+            ))
+        case let .loop(condition, body):
+            frames.append(ExecutionFrame(
+                instructions: condition,
+                continuation: .loopCondition(
+                    condition: condition,
+                    body: body,
+                    stackDepth: stack.count
+                )
+            ))
+        case let .match(expression, cases):
+            frames.append(ExecutionFrame(
+                instructions: expression,
+                continuation: .match(cases: cases, stackDepth: stack.count)
+            ))
+        case let .attempt(body, errorName, handler):
+            let stackDepth = stack.count
+            let scopeDepth = scopes.count
+            scopes.append([:])
+            frames.append(ExecutionFrame(
+                instructions: body,
+                continuation: .attemptBody(
+                    errorName: errorName,
+                    handler: handler,
+                    stackDepth: stackDepth,
+                    scopeDepth: scopeDepth,
+                    callDepth: callDepth,
+                    namespace: currentNamespace
+                )
+            ))
+        case .throwError:
+            let value = try pop().resolved
+            throw RuntimeError(message: value.displayValue)
+        case let .return(hasValue):
+            return .returned(hasValue ? try pop() : .none)
+        case .function, .module, .stateDeclaration:
+            break
+        case let .transition(to):
+            return .transitioned(to)
+        }
+        return nil
+    }
+
+    private mutating func completeExecution(
+        _ initialSignal: ExecutionSignal,
+        frames: inout [ExecutionFrame]
+    ) throws -> ExecutionSignal? {
+        let signal = initialSignal
+        while let frame = frames.popLast() {
+            switch frame.continuation {
+            case .root:
+                return signal
+            case let .rootFunction(scopeDepth, previousNamespace):
+                try popScopes(to: scopeDepth)
+                guard callDepth > 0 else {
+                    throw RuntimeError(message: "Runtime call depth is inconsistent.")
+                }
+                callDepth -= 1
+                currentNamespace = previousNamespace
+                return signal
+            case let .function(scopeDepth, previousNamespace):
+                try popScopes(to: scopeDepth)
+                guard callDepth > 0 else {
+                    throw RuntimeError(message: "Runtime call depth is inconsistent.")
+                }
+                callDepth -= 1
+                currentNamespace = previousNamespace
+                switch signal {
+                case .complete:
+                    stack.append(.none)
+                    return nil
+                case let .returned(value):
+                    stack.append(value)
+                    return nil
+                case .transitioned:
+                    continue
+                }
+            case let .scope(scopeDepth), let .attemptHandler(scopeDepth):
+                try popScopes(to: scopeDepth)
+                if case .complete = signal {
+                    return nil
+                }
+            case let .conditional(then, otherwise, stackDepth):
+                guard case .complete = signal else {
+                    try clearStack(to: stackDepth)
+                    throw RuntimeError(message: "Control flow is not allowed inside an expression.")
+                }
+                let value = try popExpressionValue(from: stackDepth)
+                let branch = try conditionValue(value) ? then : otherwise
+                appendScopeFrame(branch, to: &frames)
+                return nil
+            case let .loopCondition(condition, body, stackDepth):
+                guard case .complete = signal else {
+                    try clearStack(to: stackDepth)
+                    throw RuntimeError(message: "Control flow is not allowed inside an expression.")
+                }
+                let value = try popExpressionValue(from: stackDepth)
+                if try conditionValue(value) {
+                    let scopeDepth = scopes.count
+                    scopes.append([:])
+                    frames.append(ExecutionFrame(
+                        instructions: body,
+                        continuation: .loopBody(
+                            condition: condition,
+                            body: body,
+                            scopeDepth: scopeDepth
+                        )
+                    ))
+                }
+                return nil
+            case let .loopBody(condition, body, scopeDepth):
+                try popScopes(to: scopeDepth)
+                guard case .complete = signal else { continue }
+                frames.append(ExecutionFrame(
+                    instructions: condition,
+                    continuation: .loopCondition(
+                        condition: condition,
+                        body: body,
+                        stackDepth: stack.count
+                    )
+                ))
+                return nil
+            case let .match(cases, stackDepth):
+                guard case .complete = signal else {
+                    try clearStack(to: stackDepth)
+                    throw RuntimeError(message: "Control flow is not allowed inside an expression.")
+                }
+                let value = try popExpressionValue(from: stackDepth)
+                guard let selected = cases.first(where: { matches(value, pattern: $0.0) }) else {
+                    return nil
+                }
+                appendScopeFrame(selected.1, to: &frames)
+                return nil
+            case let .attemptBody(_, _, _, scopeDepth, _, _):
+                try popScopes(to: scopeDepth)
+                if case .complete = signal {
+                    return nil
+                }
+            }
+        }
+        return signal
+    }
+
+    private mutating func appendScopeFrame(
         _ instructions: [Instruction],
-        binding: (String, RuntimeValue)? = nil
-    ) throws -> ExecutionSignal {
-        let stackDepth = stack.count
-        scopes.append([:])
-        do {
-            if let binding {
-                try store(binding.0, value: binding.1, isMutableReference: false)
-            }
-            let signal = try execute(instructions)
-            scopes.removeLast()
-            return signal
-        } catch {
-            if stack.count > stackDepth {
-                stack.removeLast(stack.count - stackDepth)
-            }
-            scopes.removeLast()
-            throw error
+        to frames: inout [ExecutionFrame],
+        binding: (String, RuntimeValue)? = nil,
+        isAttemptHandler: Bool = false
+    ) {
+        let scopeDepth = scopes.count
+        var scope: [String: RuntimeBinding] = [:]
+        if let binding {
+            scope[binding.0] = RuntimeBinding(
+                value: binding.1,
+                isMutableReference: false
+            )
+        }
+        scopes.append(scope)
+        let frameContinuation: ExecutionContinuation = isAttemptHandler
+            ? .attemptHandler(scopeDepth: scopeDepth)
+            : .scope(scopeDepth: scopeDepth)
+        frames.append(ExecutionFrame(
+            instructions: instructions,
+            continuation: frameContinuation
+        ))
+    }
+
+    private mutating func recover(
+        _ error: RuntimeError,
+        frames: inout [ExecutionFrame]
+    ) throws -> Bool {
+        guard let attemptIndex = frames.lastIndex(where: { frame in
+            if case .attemptBody = frame.continuation { return true }
+            return false
+        }) else {
+            return false
+        }
+        guard case let .attemptBody(
+            errorName,
+            handler,
+            stackDepth,
+            scopeDepth,
+            savedCallDepth,
+            savedNamespace
+        ) = frames[attemptIndex].continuation else {
+            return false
+        }
+
+        frames.removeSubrange(attemptIndex...)
+        try clearStack(to: stackDepth)
+        try popScopes(to: scopeDepth)
+        callDepth = savedCallDepth
+        currentNamespace = savedNamespace
+        appendScopeFrame(
+            handler,
+            to: &frames,
+            binding: (errorName, .string(error.message)),
+            isAttemptHandler: true
+        )
+        return true
+    }
+
+    private mutating func popScopes(to depth: Int) throws {
+        guard depth >= 0, scopes.count >= depth else {
+            throw RuntimeError(message: "Runtime scope stack is inconsistent.")
+        }
+        if scopes.count > depth {
+            scopes.removeLast(scopes.count - depth)
         }
     }
 
-    private mutating func evaluate(_ instructions: [Instruction]) throws -> RuntimeValue {
-        let originalStackDepth = stack.count
-        let signal: ExecutionSignal
-        do {
-            signal = try execute(instructions)
-        } catch {
-            if stack.count > originalStackDepth {
-                stack.removeLast(stack.count - originalStackDepth)
+    private mutating func clearStack(to depth: Int) throws {
+        guard depth >= 0, stack.count >= depth else {
+            throw RuntimeError(message: "Runtime value stack is inconsistent.")
+        }
+        if stack.count > depth {
+            stack.removeLast(stack.count - depth)
+        }
+    }
+
+    private mutating func popExpressionValue(from depth: Int) throws -> RuntimeValue {
+        guard depth >= 0, stack.count == depth + 1 else {
+            if stack.count > depth {
+                stack.removeLast(stack.count - depth)
             }
-            throw error
-        }
-        guard case .complete = signal else {
-            throw RuntimeError(message: "Control flow is not allowed inside an expression.")
-        }
-        guard stack.count == originalStackDepth + 1 else {
             throw RuntimeError(message: "Expression did not produce exactly one value.")
         }
         return try pop()
     }
 
-    private mutating func conditionValue(_ instructions: [Instruction]) throws -> Bool {
-        let value = try evaluate(instructions).resolved
-        switch value {
+    private mutating func conditionValue(_ value: RuntimeValue) throws -> Bool {
+        switch value.resolved {
         case let .boolean(boolean):
             return boolean
         case let .trilean(trilean):

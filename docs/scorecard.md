@@ -23,7 +23,7 @@ pull request. Statuses are `done`, `partial`, and `missing`.
 | [Distribution](#distribution) | 3 | 0 | 2 | CI on macOS only |
 | [Known issues](#known-issues) | | | | 3 open, 3 resolved |
 
-`swift test` passed all 181 tests across both libraries on 2026-10-15.
+`swift test` passed all 182 tests across both libraries on 2026-12-14.
 
 ## Performance
 
@@ -95,7 +95,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | SCRIPT-1 | The lexer handles every token kind and reports errors with line numbers | done | `LexerTests.swift`: 13 tests, including `unterminatedStringThrows` and `unrecognizedCharacterThrows` |
 | SCRIPT-2 | Source, syntax tree, and JSON IR run identically; malformed IR is rejected | done | `supportsAllPipelineRunEntryPoints`, `roundTripsMutableAndNestedInstructions`, `rejectsUnknownInstructions`, `rejectsUnexpectedOperands` |
 | SCRIPT-3 | Language semantics: references, Bool and Trilean logic, `match`, `try`, states | done | `aliasesShareTheReferencedValue`, `keepsBooleanAndTrileanLogicSeparate`, `runsMatchAndTryCatch`, `transitionsBetweenStates`, `rejectsUnknownStateTransition` |
-| SCRIPT-4 | Runaway scripts stop at the instruction and call-depth limits | done | `runtimeFailuresPropagateWithoutPartialEffects` (instruction limit), `stopsUnboundedRecursionAtTheCallDepthLimit` (256-call limit, with shallow recursion still working) |
+| SCRIPT-4 | Runaway scripts stop at the instruction and call-depth limits | done | `runtimeFailuresPropagateWithoutPartialEffects` (instruction limit), `stopsUnboundedRecursionAtTheCallDepthLimit` (depth 200 completes; depth 10,000 throws at 256 calls without native stack exhaustion), `tryCatchUnwindsNestedFunctionFrames` |
 | SCRIPT-5 | Interaction scripts read declared, read-only inputs and report effects only through `effect.fulfill` | done | `scriptsReadDeclaredInputsAndReportEffects`, `everyMotiveIsAvailableAsAnInput`, `scriptsCannotRedeclareInputsOrHostFunctions` |
 | SCRIPT-6 | Invalid effects are rejected at load when literal, and at run time otherwise | done | `invalidLiteralEffectsAreRejectedWhenLoaded`, `invalidComputedEffectsAreRejectedWhenRun`, `computedArgumentsAreAcceptedWhenLoaded` |
 | SCRIPT-7 | The session runs scripts when actions start; a failure fails only that action | done | `ScriptedSessionTests.swift`: `scriptEffectsReplaceWrittenEffectsAndStayFixedForTheAction`, `autonomyReportsAFailedScriptAndChoosesTheNextUsefulOffer`, `invalidRuntimeEffectsAreReportedAsTypedFailures` |

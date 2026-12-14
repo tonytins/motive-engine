@@ -299,6 +299,34 @@ struct PipelineTests {
         #expect(try RobustaVM.run(source) == ["three", "Division by zero.", "explicit error"])
     }
 
+    @Test("try catch unwinds nested function frames and restores its scope")
+    func tryCatchUnwindsNestedFunctionFrames() throws {
+        let source = """
+        mod counter
+            func broken()
+                throw "broken"
+            end
+
+            func recovered()
+                return "recovered"
+            end
+        end
+
+        state default
+            func stateEntry()
+                try
+                    print counter.broken()
+                catch problem
+                    print problem
+                    print counter.recovered()
+                end
+            end
+        end
+        """
+
+        #expect(try RobustaVM.run(source) == ["broken", "recovered"])
+    }
+
     @Test("state transition invokes exit and entry handlers in order")
     func transitionsBetweenStates() throws {
         let source = """
