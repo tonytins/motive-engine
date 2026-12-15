@@ -207,6 +207,13 @@ fix a crash before building on top of it.
    safely read the format, raise a format version deliberately and describe
    the boundary.
 
+### Checking Examples
+
+If DistroBox, Docker, or Apple Container are available, run examples or throw 
+away tools inside a small container on an unused display and keep the desktop
+untouched. If no container runtime is available, stop and say so instead 
+of drawing on the desktop.
+
 ## 4. Picking work
 
 Priorities: whatever blocks the next stage first, then small items that
