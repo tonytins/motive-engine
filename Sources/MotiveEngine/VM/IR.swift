@@ -2,45 +2,116 @@ import Foundation
 
 /// A Robusta instruction encoded as a variable-length JSON array.
 public enum Instruction: Sendable, Equatable {
+    /// Pushes a number onto the stack.
     case pushNumber(Double)
+
+    /// Pushes a Bool onto the stack.
     case pushBoolean(Bool)
+
+    /// Pushes a Trilean onto the stack.
     case pushTrilean(Trilean)
+
+    /// Pushes a string onto the stack.
     case pushString(String)
+
+    /// Pushes `None` onto the stack.
     case pushNone
+
+    /// Pushes the value of a name.
     case load(String)
+
+    /// Pops a value into a new immutable binding.
     case store(String)
+
+    /// Pops a value into a new mutable binding.
     case storeMutable(String)
+
+    /// Pops a value into an existing mutable binding.
     case assign(String)
+
+    /// Pops a number and pushes its negation.
     case negate
+
+    /// Pops a truth value and pushes its logical negation.
     case not
+
+    /// Pops two operands and pushes their sum or joined string.
     case add
+
+    /// Pops two numbers and pushes their difference.
     case subtract
+
+    /// Pops two numbers and pushes their product.
     case multiply
+
+    /// Pops two numbers and pushes their quotient.
     case divide
+
+    /// Pops two operands and pushes whether they are equal.
     case equal
+
+    /// Pops two operands and pushes whether they differ.
     case notEqual
+
+    /// Pops two numbers and pushes whether the first is smaller.
     case lessThan
+
+    /// Pops two numbers and pushes whether the first is no larger.
     case lessThanOrEqual
+
+    /// Pops two numbers and pushes whether the first is larger.
     case greaterThan
+
+    /// Pops two numbers and pushes whether the first is no smaller.
     case greaterThanOrEqual
+
+    /// Pops two truth values and pushes their logical AND.
     case and
+
+    /// Pops two truth values and pushes their logical OR.
     case or
+
+    /// Pops the arguments, calls a function by qualified name, and pushes its result.
     case call(String, argumentCount: Int)
+
+    /// Pops a value and ignores it.
     case discard
+
+    /// Pops a value and writes it as one line of output.
     case print
+
+    /// Evaluates a condition and runs one of two blocks.
     case conditional(
         condition: [Instruction],
         then: [Instruction],
         otherwise: [Instruction]
     )
+
+    /// Repeats a block while its condition is true.
     case loop(condition: [Instruction], body: [Instruction])
+
+    /// Evaluates a value and runs the first case whose pattern matches.
     case match(expression: [Instruction], cases: [(MatchPattern, [Instruction])])
+
+    /// Runs a block, and a handler with the error message if it fails.
     case attempt(body: [Instruction], errorName: String, handler: [Instruction])
+
+    /// Pops a value and raises it as an error.
     case throwError
+
+    /// Returns from a function, with the top of the stack when `hasValue` is true.
     case `return`(hasValue: Bool)
+
+    /// Declares a function.
     case function(name: String, parameters: [String], body: [Instruction])
+
+    /// Declares a namespace of functions.
     case module(name: String, body: [Instruction])
+
+    /// Declares a state of the program's state machine.
     case stateDeclaration(name: String, body: [Instruction])
+
+    /// Moves the program to another state.
     case transition(to: String)
 
     /// Returns whether two instructions contain equivalent data.

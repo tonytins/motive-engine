@@ -5,14 +5,31 @@ let motiveStrengthScale = 25.0
 /// An item can carry several modifiers. They decide whether the item blocks
 /// movement by default.
 public enum ItemModifier: String, CaseIterable, Hashable, Codable, Sendable {
+    /// A kitchen or household appliance. Blocks movement by default.
     case appliance
+
+    /// A bed. Blocks movement by default.
     case bed
+
+    /// A shower or bath. Blocks movement by default.
     case shower
+
+    /// A toilet. Blocks movement by default.
     case toilet
+
+    /// An item used for entertainment. Blocks movement by default.
     case recreation
+
+    /// Interactions that target a Sim instead of a placed item.
     case sim
+
+    /// An item whose signals can affect nearby Sims through ``AmbientBuffRule``.
     case ambient
+
+    /// A seat. Blocks movement by default.
     case chair
+
+    /// An item used to practice a skill. Blocks movement by default.
     case skill
 
     var isBlockingByDefault: Bool {

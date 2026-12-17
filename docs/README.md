@@ -33,17 +33,21 @@ before the published links will resolve.
 - [Engineering scorecard](./scorecard.md) — performance budgets and verified
   status for every area, with the tests that prove it.
 
-## Documentation roadmap
+## Guides for game developers
 
-As the engine becomes more realized, this directory can grow to include:
+The API references include guides and tutorials for adding the package to a
+game, running a simulation, motives and free will, social interactions, buffs,
+content packs, scripts, saving, and wants and fears. Their source is in each
+library's `.docc` folder. To read them locally, run:
 
-- a getting-started guide for adding the package to a game;
-- configuring motives and autonomy policies;
-- integrating optional buffs and aspirations;
-- running simulations, inspecting events, and testing game content.
+```sh
+swift package --disable-sandbox preview-documentation --target MotiveEngine
+```
 
 Authoring items, interactions, and scripted behavior is covered by the
 [modding guide](./modding.md).
+
+A guide to testing game content is still to be written.
 
 These guides should document supported, implemented behavior. Proposed
 features should be labeled as such rather than presented as usable APIs.

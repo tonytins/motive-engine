@@ -60,6 +60,7 @@ Examples/                    a separate package, built with `--package-path Exam
   Package.swift              depends on the engine at the repository root
   NewbieHouse/               runnable example: two Sims on a lot from lot.xml
   Tests/NewbieHouseTests/    command-line parsing tests
+Snippets/                    compiled code shown in the DocC guides
 Benchmarks/                  performance budgets (see the scorecard)
 schema/                      content-file schemas
 docs/                        architecture, roadmap, scorecard, guides

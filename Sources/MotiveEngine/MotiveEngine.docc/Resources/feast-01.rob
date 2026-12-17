@@ -1,0 +1,6 @@
+// scripts/feast.rob
+state default
+    func stateEntry()
+        effect.fulfill("hunger", 2)
+    end
+end

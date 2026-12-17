@@ -24,7 +24,7 @@ jobs:
       - name: Build documentation
         run: |
           mkdir -p .build/docc
-          swift package --allow-writing-to-directory .build/docc/motiveengine \
+          swift package --allow-writing-to-directory .build/docc/MotiveEngine.doccarchive \
             generate-documentation --target MotiveEngine \
             --warnings-as-errors \
             --disable-indexing \
@@ -33,8 +33,8 @@ jobs:
             --source-service github \
             --source-service-base-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}" \
             --checkout-path "$GITHUB_WORKSPACE" \
-            --output-path .build/docc/motiveengine
-          swift package --allow-writing-to-directory .build/docc/motiveengineswaf \
+            --output-path .build/docc/MotiveEngine.doccarchive
+          swift package --allow-writing-to-directory .build/docc/MotiveEngineSWAF.doccarchive \
             generate-documentation --target MotiveEngineSWAF \
             --warnings-as-errors \
             --disable-indexing \
@@ -43,17 +43,20 @@ jobs:
             --source-service github \
             --source-service-base-url "https://github.com/${{ github.repository }}/blob/${{ github.sha }}" \
             --checkout-path "$GITHUB_WORKSPACE" \
-            --output-path .build/docc/motiveengineswaf
-          cp -R .build/docc/motiveengine/. ./docs/
-          cp -R .build/docc/motiveengineswaf/. ./docs/
+            --output-path .build/docc/MotiveEngineSWAF.doccarchive
+          docc merge \
+            .build/docc/MotiveEngine.doccarchive \
+            .build/docc/MotiveEngineSWAF.doccarchive \
+            --synthesized-landing-page-name "Motive Engine" \
+            --output-path .build/docc/site
       - name: Redirect the site root to the MotiveEngine API reference
         run: |
-          echo '<!doctype html><meta http-equiv="refresh" content="0; url=documentation/motiveengine/">' > ./docs/index.html
+          echo '<!doctype html><meta http-equiv="refresh" content="0; url=documentation/motiveengine/">' > .build/docc/site/index.html
       - name: Upload documentation
         if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
-          path: ./docs
+          path: .build/docc/site
 
   deploy:
     if: github.event_name != 'pull_request'

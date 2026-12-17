@@ -1,31 +1,57 @@
 @Tutorial(time: 10) {
-    @Intro(title: "Get started with Motive Engine") {
-        Create a complete motive snapshot and decay it with a validated system.
+    @Intro(title: "Work with motives") {
+        Create a complete set of needs, let them decay, and fulfill one of them.
     }
 
-    @Section(title: "Create motive state") {
+    @Section(title: "Let needs decay") {
         @ContentAndMedia {
-            Motives are complete, bounded snapshots. Every motive value starts from
-            a finite input and can only move between 0 and 100.
+            A Sim's needs are six motives, each from 0 to 100. Lower means more
+            urgent. You describe all six at once, so a motive is never missing.
         }
 
         @Steps {
             @Step {
-                Construct a motive level for every motive in ``MotiveType``.
+                Give every ``MotiveType`` a starting level. ``MotiveLevels`` throws if
+                one is missing or isn't a finite number.
 
-                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+                @Code(name: "Motives.swift", file: "motives-01.swift")
             }
 
             @Step {
-                Build a decay table for the same set of motives.
+                Choose how many points each motive loses per second. These rates are
+                part of your game's pacing, so the engine has no defaults.
 
-                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+                @Code(name: "Motives.swift", file: "motives-02.swift")
             }
 
             @Step {
-                Apply the decay transformation over a finite elapsed time.
+                Apply a minute of decay. ``MotiveSystem`` returns new levels and leaves
+                the originals alone.
 
-                @Code(name: "GettingStarted.swift", file: "gettingStarted.swift")
+                @Code(name: "Motives.swift", file: "motives-03.swift")
+            }
+        }
+    }
+
+    @Section(title: "Meet a need") {
+        @ContentAndMedia {
+            Motives rise when something sends them a signal, such as an interaction
+            or a buff.
+        }
+
+        @Steps {
+            @Step {
+                Find the lowest motive. Ties go to the motive declared first in
+                ``MotiveType``.
+
+                @Code(name: "Motives.swift", file: "motives-04.swift")
+            }
+
+            @Step {
+                Fulfill it with a ``MotiveSignal`` of 3 points per second for 20
+                seconds. Levels stop at 100.
+
+                @Code(name: "Motives.swift", file: "motives-05.swift")
             }
         }
     }

@@ -1,0 +1,7 @@
+<items>
+  <item id="fridge" name="Fancy Fridge">
+    <modifiers>
+      <modifier>appliance</modifier>
+    </modifiers>
+  </item>
+</items>

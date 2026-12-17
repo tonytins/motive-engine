@@ -128,7 +128,10 @@ public struct AspirationState: Equatable, Sendable {
     /// The Sim this state belongs to.
     public let simID: SimID
 
-    /// Game-controlled settings, applied at the next roll.
+    /// Game-controlled settings.
+    ///
+    /// Slot counts and tags take effect at the next roll. The other settings
+    /// apply from the next operation.
     public var profile: AspirationProfile
 
     /// Current wants in slot order.

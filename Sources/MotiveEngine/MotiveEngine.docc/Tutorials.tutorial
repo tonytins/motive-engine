@@ -1,26 +1,26 @@
-@Tutorials(name: "Motive Engine Tutorials") {
+@Tutorials(name: "Motive Engine") {
     @Intro(title: "Build a needs-driven simulation") {
-        Learn Motive Engine in small, complete pieces. Start with motives and a
-        simulation session, then add content packs and optional wants and fears.
+        Start with a single Sim's needs, put that Sim on a lot, and then move
+        your content into packs that players can extend.
     }
 
-    @Chapter(name: "Getting Started") {
-        @Image(source: "core-tutorial", alt: "A diagram of motive state changing into a validated next state.")
-        Create values, construct a session, and advance deterministic steps.
+    @Chapter(name: "Motives") {
+        @Image(source: "motives-tutorial", alt: "Motive levels pass through decay and become new levels.")
+        Create a Sim's needs and change them over time.
 
         @TutorialReference(tutorial: "doc:Getting-Started")
     }
 
-    @Chapter(name: "Running a Simulation") {
-        @Image(source: "core-tutorial", alt: "A diagram of a simulation step returning a snapshot and events.")
-        Inspect snapshots and events while Motive Engine chooses and runs actions.
+    @Chapter(name: "Simulation") {
+        @Image(source: "simulation-tutorial", alt: "A world goes into a step, and events come out.")
+        Run a session, respond to events, and send player commands.
 
         @TutorialReference(tutorial: "doc:Running-A-Simulation")
     }
 
-    @Chapter(name: "Creating Content") {
-        @Image(source: "core-tutorial", alt: "A diagram of a content pack producing an item catalog.")
-        Load item definitions and scripts through a content pack.
+    @Chapter(name: "Content") {
+        @Image(source: "content-tutorial", alt: "Content packs go into the composer, and one catalog comes out.")
+        Write items and a script, and load them as a content pack.
 
         @TutorialReference(tutorial: "doc:Creating-Content")
     }

@@ -41,6 +41,8 @@ public enum SimulationEvent: Equatable, Sendable {
     case actionChanged(simID: SimID, action: InteractionActionState)
 
     /// A Sim's current lot changed.
+    ///
+    /// Sessions don't move Sims between lots yet, so no step reports this.
     case currentLotChanged(simID: SimID, from: LotID?, to: LotID?)
 
     /// A directed relationship value changed.

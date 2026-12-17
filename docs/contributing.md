@@ -45,6 +45,7 @@ every push and pull request to `main`, including the example package.
 | `Sources/MotiveEngine/VM/` | Robusta, the scripting language: lexer, parser, compiler, and runtime. |
 | `Sources/MotiveEngineSWAF/` | Wants and fears, an optional library that builds only on the core's public API. |
 | `Tests/` | Swift Testing suites for each library. |
+| `Snippets/` | Small programs whose code appears in the DocC guides. |
 | `Examples/` | A separate Swift package: the runnable `NewbieHouse` example and its command-line tests. |
 | `Benchmarks/` | Performance checks for the workloads in the [scorecard](./scorecard.md). |
 | `schema/` | XML schemas for mod files and the legacy JSON item schema. |
@@ -108,6 +109,25 @@ pull request:
 - [modding.md](./modding.md) for anything content authors can see;
 - [ROADMAP.md](./ROADMAP.md) when a planned item is finished;
 - [scorecard.md](./scorecard.md) for status, evidence, and performance changes.
+
+The API reference, its guides, and the tutorials live in a DocC catalog inside
+each library, such as `Sources/MotiveEngine/MotiveEngine.docc/`:
+
+- Guides show code from `Snippets/`, which `swift build` compiles. Add or change
+  code there and refer to it with `@Snippet`. `swift run <snippet name>` runs one.
+- Tutorials show one file per step from the catalog's `Resources` folder. Nothing
+  compiles those during a build, so check them yourself:
+
+  ```sh
+  bin=$(swift build --show-bin-path)
+  for file in Sources/*/*.docc/Resources/*.swift; do
+      swiftc -typecheck -swift-version 6 -I "$bin" -I "$bin/Modules" "$file"
+  done
+  ```
+
+- Both libraries are published as one site, so give articles and tutorials names
+  that the other catalog doesn't use.
+- Build with `--warnings-as-errors`, as CI does, to catch broken links.
 
 Describe only what works today. Planned features belong in the roadmap, not
 in the docs as if they already exist.

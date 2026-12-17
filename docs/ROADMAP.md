@@ -1,6 +1,6 @@
 # Motive Engine roadmap
 
-> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-14 · **Change:** minor (the NewbieHouse example is its own package with a `swift-argument-parser` command line) · **Stage:** alpha
+> **Last reviewed:** 2026-12-14 · **Last updated:** 2026-12-17 · **Change:** minor (DocC guides and tutorials for both libraries) · **Stage:** alpha
 
 Forward-looking: where the engine stands, what blocks the next stage, and
 what comes next. Measured numbers and verified checklists are in the
@@ -242,6 +242,7 @@ Joban.
 
 | Date | Change | Summary |
 |---|---|---|
+| 2026-12-17 | minor | The DocC references gained guides for both libraries, tutorials that build up one step at a time, full topic groups, and comments on every public enum case. The documentation workflow merges both references with `docc merge`; copying one over the other had broken links and navigation on core pages. No behavior changed. Estimates unchanged. |
 | 2026-12-14 | minor | The NewbieHouse example is its own Swift package under `Examples/`, depending on the engine by path, and its entry point uses `swift-argument-parser` instead of hand-parsed arguments. The root package no longer builds the example: use `swift build --package-path Examples`, `swift test --package-path Examples`, and `swift run --package-path Examples NewbieHouse`. CI builds and tests the example package. Estimates unchanged. |
 | 2026-12-14 | minor | XML content readers ignore unknown elements, attributes, and text so older engines can read newer content. Lot layouts return to one unversioned format; relationship pairs no longer require a version bump. The API remains pre-1.0, so format versions stay at 1. |
 | 2026-12-14 | minor | Yamanote complete: NewbieHouse loads a standalone `swaf.xml`, keeps one goal state per Sim, raises directed friendships through explicit commands, reports friend and best-friend milestones, records targeted memories, and shows lifetime-goal completion, related-want scoring, and fear losses. Yamanote is 100% complete with no open estimate. |

@@ -1,31 +1,122 @@
 @Tutorial(time: 20) {
-    @Intro(title: "Run a deterministic simulation") {
-        Construct a session, send commands, and inspect typed step results.
+    @Intro(title: "Run a simulation") {
+        Put a hungry Sim on a lot with a fridge and watch free will take over.
     }
 
-    @Section(title: "Advance the session") {
+    @Section(title: "Describe the content") {
         @ContentAndMedia {
-            A step is a value transformation coordinated by
-            ``SimulationSession``. A thrown error leaves the session unchanged.
+            Definitions describe what a kind of item can do. They hold no state, so
+            every fridge in the world can share one.
         }
 
         @Steps {
             @Step {
-                Add a valid world state and item catalog to the session.
+                Add a helper that turns text into an ID. Every ID in the engine is a
+                ``StringIdentifier``, whose initializer returns `nil` for empty text.
 
-                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+                @Code(name: "Simulation.swift", file: "simulation-01.swift")
             }
 
             @Step {
-                Advance elapsed time and include an optional command.
+                Define a fridge with one interaction. Free will reads what it
+                advertises, and the Sim receives its effects.
 
-                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+                @Code(name: "Simulation.swift", file: "simulation-02.swift")
+            }
+        }
+    }
+
+    @Section(title: "Build the world") {
+        @ContentAndMedia {
+            A world is a ``SimulationState``: Sims, households, and lots that have
+            been checked against each other.
+        }
+
+        @Steps {
+            @Step {
+                Create a lot and place a fridge on it. The placed item has its own ID
+                and refers to the definition.
+
+                @Code(name: "Simulation.swift", file: "simulation-03.swift")
             }
 
             @Step {
-                Read the resulting snapshot and events.
+                Put a hungry Sim on the other side of the lot, then build the world. It
+                throws if a Sim stands outside the lot or two share a tile.
 
-                @Code(name: "RunningSimulation.swift", file: "runningSimulation.swift")
+                @Code(name: "Simulation.swift", file: "simulation-04.swift")
+            }
+
+            @Step {
+                Create a session from the world, the catalog, and your decay rates.
+
+                @Code(name: "Simulation.swift", file: "simulation-05.swift")
+            }
+        }
+    }
+
+    @Section(title: "Advance time") {
+        @ContentAndMedia {
+            Each call to ``SimulationSession/step(bySeconds:commands:)`` moves the
+            world forward and reports what happened.
+        }
+
+        @Steps {
+            @Step {
+                Step the session once per simulated second and read the snapshot. The
+                Sim's hunger falls until it reaches the fridge, then climbs.
+
+                @Code(name: "Simulation.swift", file: "simulation-06.swift")
+            }
+
+            @Step {
+                Respond to events instead. They report only what changed, which makes
+                them a better fit for animation and messages.
+
+                @Code(name: "Simulation.swift", file: "simulation-07.swift")
+            }
+        }
+    }
+
+    @Section(title: "Take a player's request") {
+        @ContentAndMedia {
+            Commands go in with a step and run before anything else in it.
+        }
+
+        @Steps {
+            @Step {
+                Ask the Sim to use the fridge, whatever free will would have picked.
+
+                @Code(name: "Simulation.swift", file: "simulation-08.swift")
+            }
+
+            @Step {
+                Handle a refusal. When a command is invalid the whole step throws and
+                the session stays exactly as it was, so you can step again without it.
+
+                @Code(name: "Simulation.swift", file: "simulation-09.swift")
+            }
+        }
+    }
+
+    @Assessments {
+        @MultipleChoice {
+            A step throws because its second command is invalid. What happened to the first command?
+
+            @Choice(isCorrect: true) {
+                Nothing. The session is unchanged.
+
+                @Justification(reaction: "That's right!") {
+                    A step commits its changes only after every part of it succeeds.
+                }
+            }
+
+            @Choice(isCorrect: false) {
+                It was applied, and only the second command was skipped.
+
+                @Justification(reaction: "Try again!") {
+                    Commands in one step succeed or fail together.
+                }
             }
         }
     }

@@ -1,0 +1,13 @@
+<items>
+  <item id="fridge" name="Fancy Fridge">
+    <modifiers>
+      <modifier>appliance</modifier>
+    </modifiers>
+    <interactions>
+      <interaction id="feast" name="Have a Feast" duration="20" script="feast">
+        <advertises><motive name="hunger" rate="3"/></advertises>
+        <effects><motive name="hunger" rate="2"/></effects>
+      </interaction>
+    </interactions>
+  </item>
+</items>

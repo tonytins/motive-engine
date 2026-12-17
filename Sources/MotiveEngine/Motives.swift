@@ -2,11 +2,22 @@ import Foundation
 
 /// A need tracked by the simulation.
 public enum MotiveType: String, CaseIterable, Hashable, Codable, Sendable {
+    /// The need to eat.
     case hunger
+
+    /// The need to sleep or rest.
     case energy
+
+    /// The need to be clean.
     case hygiene
+
+    /// The need to use a toilet.
     case bladder
+
+    /// The need for company.
     case social
+
+    /// The need to be entertained.
     case fun
 }
 

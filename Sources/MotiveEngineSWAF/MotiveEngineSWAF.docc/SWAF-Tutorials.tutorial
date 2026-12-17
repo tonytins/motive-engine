@@ -1,0 +1,12 @@
+@Tutorials(name: "Wants and Fears") {
+    @Intro(title: "Give Sims something to hope for") {
+        Add a board of wants and fears beside a running simulation.
+    }
+
+    @Chapter(name: "Wants and Fears") {
+        @Image(source: "swaf-tutorial", alt: "A circle labeled Aspiration inside a board.")
+        Create a board, roll its entries, and score them.
+
+        @TutorialReference(tutorial: "doc:Wants-And-Fears")
+    }
+}

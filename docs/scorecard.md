@@ -146,7 +146,7 @@ number is recorded. Budgets are proposals until a first measurement.
 
 | Id | Target | Status | Evidence |
 |---|---|---|---|
-| DOC-1 | Every public declaration has a documentation comment | done | Checked across `Sources/`; both library targets build DocC catalog pages and tutorials with `--warnings-as-errors`, including compiled snippets |
+| DOC-1 | Every public declaration has a documentation comment | done | Checked against the public symbol graphs on 2026-12-17, which found 146 undocumented enum cases that the earlier check missed; all are documented now. Both library targets build with `--warnings-as-errors`, including guides whose code comes from compiled snippets. Tutorial step files are type-checked by hand, not in CI |
 | DOC-2 | Every content file has a schema whose example is decoded by a test | done | `schemaExamplesLoadAndCompose` (`pack.xml`, `items.xml`), `schemaExampleParsesAndBuilds` (`schema/examples/lot.xml`), `schemaExampleParses` and `LifetimeWantTests.catalogDecodesLifetimeWantsAndRecommendations` (`schema/examples/swaf.xml`), `newbieHouseCatalogParses` (`Examples/NewbieHouse/swaf.xml`), and `legacySchemaExamplesDecode` (`items.json`); NewbieHouse schema references are checked by `newbieHouseFilesReferenceTheirSchemas` |
 | DOC-3 | XML Schemas are checked by a validator in CI | missing | Runtime tests decode examples; `xmllint` validation is manual and isn't in CI |
 | DOC-4 | Architecture, modding, and contributor guides match the code | done | Architecture and modding docs describe targeted entries, memory-backed lifetime wants, and NewbieHouse's friendship policy; XML content, DocC workflows, tutorial collections, compiled examples, and credits guidance were also updated on 2026-12-14 |
@@ -161,7 +161,7 @@ number is recorded. Budgets are proposals until a first measurement.
 | DIST-3 | CI also builds and tests on Linux | missing | CI runs on macOS only; Linux is tested locally |
 | DIST-4 | Release archives are built from `rel/*` and `release/*` after tests pass | done | `.github/workflows/release.yml` |
 | DIST-5 | CI runs the benchmarks and checks this scorecard | missing | Removed from CI; planned in Akita |
-| DIST-6 | DocC builds both library references on pull requests and publishes on `main` | partial | `.github/workflows/docs.yml`; both targets built locally with warnings as errors, but GitHub Pages is not enabled for this repository (Pages API returned 404) |
+| DIST-6 | DocC builds both library references on pull requests and publishes on `main` | partial | `.github/workflows/docs.yml`; both targets built and merged into one site locally with warnings as errors, and checked in a browser, but GitHub Pages is not enabled for this repository (Pages API returned 404) |
 
 ## Known issues
 

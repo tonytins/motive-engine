@@ -1,25 +1,56 @@
 @Tutorial(time: 15) {
     @Intro(title: "Add wants and fears") {
-        Keep aspiration data separate from the core simulation and apply it through explicit updates.
+        Give a Sim a board of goals, and score them as the simulation runs.
     }
 
-    @Section(title: "Create and roll an aspiration board") {
+    @Section(title: "Fill a board") {
         @ContentAndMedia {
-            ``AspirationSystem`` reads motives and simulation events and returns
-            a new state. The game decides when to apply granted session commands.
+            Each Sim has its own ``AspirationState``, kept by your game next to the
+            simulation session.
         }
 
         @Steps {
             @Step {
-                Create an aspiration profile and state.
+                Choose how many wants and fears to show. The seed makes every roll
+                repeatable.
 
-                @Code(name: "WantsAndFears.swift", file: "wantsAndFears.swift")
+                @Code(name: "Wants.swift", file: "wants-01.swift")
             }
 
             @Step {
-                Build a catalog and reroll unlocked slots.
+                Define a few entries. Each has a trigger and can use tags and motives
+                to decide who is likely to roll it.
 
-                @Code(name: "WantsAndFears.swift", file: "wantsAndFears.swift")
+                @Code(name: "Wants.swift", file: "wants-02.swift")
+            }
+
+            @Step {
+                Roll the board and look up what to show the player.
+
+                @Code(name: "Wants.swift", file: "wants-03.swift")
+            }
+        }
+    }
+
+    @Section(title: "Score the board") {
+        @ContentAndMedia {
+            ``AspirationSystem`` reads what happened and returns a new state. It never
+            changes the simulation itself.
+        }
+
+        @Steps {
+            @Step {
+                After each step, observe its events and the Sim's motives. Pass any
+                returned commands to the next step.
+
+                @Code(name: "Wants.swift", file: "wants-04.swift")
+            }
+
+            @Step {
+                Report events that only your game knows about, such as a promotion. The
+                entry is scored and its slot is rolled again.
+
+                @Code(name: "Wants.swift", file: "wants-05.swift")
             }
         }
     }

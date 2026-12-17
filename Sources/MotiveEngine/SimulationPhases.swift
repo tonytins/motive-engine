@@ -1,7 +1,9 @@
 /// An ordered stage in a simulation step.
 ///
-/// The phase order defines intended data ownership and write order. It does
-/// not imply that every phase has an implementation yet.
+/// The phase order defines data ownership and write order.
+/// ``SimulationSession`` generates offers, checks eligibility, and decides for
+/// one Sim at a time, so an earlier Sim's choice can affect what a later Sim
+/// is offered in the same step.
 public enum SimulationPhase: String, CaseIterable, Sendable {
     /// Apply queued player and system commands.
     case commands

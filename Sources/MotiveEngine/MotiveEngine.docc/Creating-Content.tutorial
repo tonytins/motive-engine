@@ -1,25 +1,91 @@
 @Tutorial(time: 20) {
-    @Intro(title: "Create item content") {
-        Load an item catalog from an unpacked content pack and inspect its interactions.
+    @Intro(title: "Create a content pack") {
+        Build a small pack with an item and a script, then load it.
     }
 
-    @Section(title: "Load and compose content") {
+    @Section(title: "Describe the pack") {
         @ContentAndMedia {
-            Pack loading validates manifests, item definitions, dependencies,
-            overrides, and script health without reading outside the pack folder.
+            A pack is a folder. This one is called `kitchen-plus` and lives in your
+            game's `Mods` folder.
         }
 
         @Steps {
             @Step {
-                Load a directory as a content source.
+                Add a manifest named `pack.xml`. The `version` is the pack format's
+                version, not your mod's own.
 
-                @Code(name: "CreatingContent.swift", file: "creatingContent.swift")
+                @Code(name: "pack.xml", file: "pack-01.xml")
             }
 
             @Step {
-                Compose the pack and read its item catalog.
+                Add an item in `items.xml`. Its full ID becomes `kitchen-plus:fridge`
+                once the pack is composed.
 
-                @Code(name: "CreatingContent.swift", file: "creatingContent.swift")
+                @Code(name: "items.xml", file: "items-01.xml")
+            }
+
+            @Step {
+                Give it an interaction. This fridge advertises more than it delivers,
+                which is allowed, and free will falls for it.
+
+                @Code(name: "items.xml", file: "items-02.xml")
+            }
+        }
+    }
+
+    @Section(title: "Add a script") {
+        @ContentAndMedia {
+            A script chooses an interaction's effects at the moment a Sim starts it.
+        }
+
+        @Steps {
+            @Step {
+                Create `feast.rob` in the pack's `scripts` folder. Every script needs a
+                `default` state with a `stateEntry` function.
+
+                @Code(name: "feast.rob", file: "feast-01.rob")
+            }
+
+            @Step {
+                Read the Sim's hunger and reward a starving Sim with a better meal.
+
+                @Code(name: "feast.rob", file: "feast-02.rob")
+            }
+
+            @Step {
+                Name the script in `items.xml`, without its extension. Keep the written
+                effects: they take over if the script ever has to be disabled.
+
+                @Code(name: "items.xml", file: "items-03.xml")
+            }
+        }
+    }
+
+    @Section(title: "Load the pack") {
+        @ContentAndMedia {
+            Loading checks the manifest, the items, and every script, so most mistakes
+            surface before a Sim goes near them.
+        }
+
+        @Steps {
+            @Step {
+                Read the folder through a ``DirectoryContentSource``.
+
+                @Code(name: "Loading.swift", file: "loading-01.swift")
+            }
+
+            @Step {
+                Compose your packs into one catalog. Pass the result to
+                ``SimulationSession`` to play with it.
+
+                @Code(name: "Loading.swift", file: "loading-02.swift")
+            }
+
+            @Step {
+                Report a bad file by name. The path and reason are what a mod author
+                needs to fix it.
+
+                @Code(name: "Loading.swift", file: "loading-03.swift")
             }
         }
     }

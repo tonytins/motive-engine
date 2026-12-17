@@ -1,59 +1,73 @@
 # ``MotiveEngineSWAF``
 
-Add short-term wants, lifetime wants, memories, aspiration, promises, and timed fulfillment to a Motive Engine session.
+Give Sims wants, fears, memories, and a lifelong goal.
 
 ## Overview
 
-Motive Engine SWAF is an optional extension. It reads motive state and typed
-simulation events, then returns new aspiration state and session commands.
-Its operations do not mutate a session or a caller's aspiration state.
+Motive Engine decides what a Sim needs right now. This optional library, wants and
+fears or SWAF for short, adds what a Sim hopes for: get promoted, make a friend,
+don't go hungry.
 
-Start with an ``AspirationProfile``, an ``AspirationState``, and a
-``WantFearCatalog``. Roll entries from the catalog, record notable game
-events as ``SWAFMemory`` values, observe completed actions or reported game
-events, and apply any returned commands in the next step.
+It runs beside a `SimulationSession` and never changes it. You keep one
+``AspirationState`` per Sim, tell ``AspirationSystem`` what happened, and get back
+a new state with a list of events.
+
+@Snippet(path: "aspirationBoard", slice: "observe")
+
+Start with <doc:Connecting-To-A-Session>. If you'd rather learn step by step, the
+tutorial begins at <doc:SWAF-Tutorials>.
 
 ## Topics
 
-### Tutorials
+### Essentials
 
-- <doc:Tutorials>
-- <doc:Wants-And-Fears>
-- <doc:Code-Examples>
-
-### Aspirations
-
-- ``AspirationProfile``
-- ``AspirationState``
+- <doc:Connecting-To-A-Session>
+- <doc:SWAF-Tutorials>
 - ``AspirationSystem``
+- ``AspirationState``
+
+### Running a Board
+
+- <doc:Shaping-The-Board>
+- ``AspirationProfile``
+- ``WantFearSlot``
 - ``AspirationUpdate``
 - ``AspirationEvent``
+- ``AspirationError``
 
-### Want and Fear Catalog
+### Wants and Fears
 
 - ``WantFearCatalog``
 - ``WantFearDefinition``
-- ``WantFearSlot``
+- ``WantFearID``
 - ``WantFearKind``
 - ``WantFearTrigger``
+- ``GameEventID``
+- ``SWAFTag``
+- ``WantFearCatalogError``
+- ``WantFearDefinitionError``
+
+### Targets
+
 - ``WantFearTarget``
 - ``WantFearTargetError``
 
-### Memory History
+### Memories
 
+- <doc:Memories-And-Lifetime-Wants>
 - ``SWAFMemory``
 - ``MemoryID``
 - ``SWAFMemoryError``
 
 ### Lifetime Wants
 
-- ``LifetimeWantID``
+- ``LifetimeWantSystem``
 - ``LifetimeWantDefinition``
+- ``LifetimeWantID``
 - ``LifetimeWantState``
 - ``LifetimeWantProgress``
-- ``LifetimeWantSystem``
-- ``LifetimeWantEvent``
 - ``LifetimeWantUpdate``
+- ``LifetimeWantEvent``
 - ``LifetimeWantDefinitionError``
 - ``LifetimeWantCatalogError``
 - ``LifetimeWantError``

@@ -368,7 +368,7 @@ public struct SimulationSession: Sendable {
     ///   - elapsedSeconds: The simulated time to advance. It must be finite
     ///     and nonnegative.
     ///   - commands: Commands to apply before the simulation phases run.
-    /// - Returns: The state snapshot, events, and ordered action results.
+    /// - Returns: The resulting snapshot and the step's events, in order.
     /// - Throws: `MotiveLevelsError.invalidElapsedSeconds` for invalid time,
     ///   catalog errors for invalid references, and ``SimulationSessionError``
     ///   for invalid commands or action references.
